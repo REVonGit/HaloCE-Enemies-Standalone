@@ -1,0 +1,174 @@
+// ---- the multiplayer's shots' looks (the user's "port the new projectiles to stand alone"): HDE Maps' ("Halo Doom
+// Multiplayer") own, which the HDE version's enemies fire there, drawn here the same way, made of the engine's particles
+// (no actor a tic), their pictures HDE Maps' (graphics/hcesmp: its tools/vehicle_kit.py's SPV3 and Halo 4 particles):
+//   the plasma bolts (hces_lib.zsc HCES_PlasmaBolt, by its Look): Halo CE's from SPV3's tags as HDE Maps has them, the
+//     plasma rifle's a ball of blue light with a white core and a wisp of blue smoke behind it, the plasma pistol's a
+//     green teardrop, the Pulse Carbine's that in purple, the charged bolt's with its arcs, lightning and rings; each
+//     landing in its own burst (flashes, sparks, orbs, smoke, dust);
+//   the Scattershot's slug (Halo 4's: its trail, its bounce, its burst), the Sentinel Knights' Scattershots';
+//   the Light Rifle's and the Binary Rifle's beams (HDE's own in HDE Maps: here a line of light along the shot, its
+//     white core inside it, fading in a few tics, and Halo 4's impact where it ends);
+//   the bullets' tracers (HDE Maps' own: a streak of glow behind each round, its colour and length by its gun).
+// Sizes in Halo's world units: 80 map units to one, the packs' own.
+class HCES_MP play
+{
+	const WU = 80.0;
+	const DRAG = 0.4;      // (Halo's particles are thrown into a drag: that much of their speed)
+	enum EKind { RIFLE, SNIPER, SPREAD, PURPLE }
+	static TextureID Tex(String n) { return TexMan.CheckForTexture("graphics/hcesmp/" .. n .. ".png", TexMan.Type_Any); }
+	static Color Mix(Color a, Color b, double t) { return Color(255, int(a.r + (b.r - a.r) * t), int(a.g + (b.g - a.g) * t), int(a.b + (b.b - a.b) * t)); }
+	// a way out within lo to hi degrees of an axis
+	static Vector3 Cone(double yaw, double pit, double lo, double hi)
+	{
+		double th = frandom[HCESFX](lo, hi), ph = frandom[HCESFX](0, 360);
+		Vector3 f = (cos(yaw) * cos(pit), sin(yaw) * cos(pit), -sin(pit));
+		Vector3 r = abs(f.z) > 0.99 ? (1, 0, 0) : (-sin(yaw), cos(yaw), 0);
+		Vector3 u = f cross r;
+		return f * cos(th) + (r * cos(ph) + u * sin(ph)) * sin(th);
+	}
+	// one particle growing from one size to another over its life (Halo's sizes, middle to edge); add: added and lit by
+	// itself; rise: what it gains upward a tic; turn: how fast it may spin
+	static void Puff(TextureID tx, bool add, Color c, Vector3 at, Vector3 v, int life, double size0, double size1, double alpha, double rise = 0, double turn = -1)
+	{
+		FSpawnParticleParams q;
+		q.color1 = c; q.texture = tx; q.style = add ? STYLE_Add : STYLE_Translucent; q.flags = (add ? SPF_FULLBRIGHT : 0) | (turn >= 0 ? SPF_ROLL : 0);
+		q.lifetime = life; q.size = size0 * 2; q.sizestep = (size1 - size0) * 2 / max(1, life); q.pos = at; q.vel = v; q.accel = -v * (0.9 / max(1, life)) + (0, 0, rise);
+		q.startalpha = alpha; q.fadestep = alpha / max(1, life);
+		if(turn >= 0) { q.startroll = frandom[HCESFX](0, 360); q.rollvel = frandom[HCESFX](-turn, turn); }
+		level.SpawnParticle(q);
+	}
+
+	// ---- Halo 4's: the Forerunner guns' colours, their impacts, the Scattershot's trail, bounce and burst
+	static Color Mid(int k) { return k == SNIPER ? Color(255, 0, 255, 148) : k == SPREAD ? Color(255, 249, 177, 0) : k == PURPLE ? Color(255, 145, 0, 249) : Color(255, 0, 97, 255); }
+	static Color Hot(int k) { return Mix(Mid(k), Color(255, 255, 255, 255), 0.55); }
+	static Color Deep(int k) { Color c = Mid(k); return Color(255, c.r * 45 / 100, c.g * 45 / 100, c.b * 45 / 100); }
+	static void Impact(int kind, Vector3 at, double yaw, double pit, double k = 1)
+	{
+		double wu = WU * k, ups = wu / 35;
+		Color hot = Hot(kind), mid = Mid(kind), deep = Deep(kind);
+		Puff(Tex("h4glow"), true, hot, at, (0, 0, 0), 7, 0.09 * wu, 0.14 * wu, 1.0);
+		Puff(Tex("h4burst"), true, mid, at, (0, 0, 0), 10, 0.1 * wu, 0.28 * wu, 1.0, 0, 3);
+		Puff(Tex("h4star"), true, hot, at, (0, 0, 0), 4, 0.14 * wu, 0.2 * wu, 1.0, 0, 0);
+		Puff(Tex("h4blast"), true, mid, at, Cone(yaw, pit, 0, 5) * 0.6 * ups, 8, 0.06 * wu, 0.17 * wu, 0.8, 0, 2);
+		TextureID glow = Tex("glow");
+		for(int i = 0; i < 6; i++) Puff(glow, true, mid, at, Cone(yaw, pit, 0, 70) * frandom[HCESFX](4, 7) * ups, random[HCESFX](5, 8), 0.012 * wu, 0.004 * wu, 1.0);
+		for(int i = 0; i < 8; i++) Puff(glow, true, Mix(hot, mid, frandom[HCESFX](0, 1)), at, Cone(yaw, pit, 0, 55) * frandom[HCESFX](1.5, 3.5) * ups, random[HCESFX](18, 30), 0.011 * wu, 0.006 * wu, 1.0, -0.004 * wu);
+		Puff(Tex("h4drop" .. random[HCESFX](0, 1)), true, deep, at, Cone(yaw, pit, 0, 10) * 0.4 * ups, 12, 0.07 * wu, 0.16 * wu, 0.9, 0, 1);
+	}
+	static void Detonate(int kind, Vector3 at, double yaw, double pit, double k = 1)
+	{
+		double wu = WU * k, ups = wu / 35;
+		Color hot = Hot(kind), mid = Mid(kind), deep = Deep(kind);
+		Puff(Tex("h4glow"), true, hot, at, (0, 0, 0), 6, 0.11 * wu, 0.17 * wu, 1.0);
+		Puff(Tex("h4star5"), true, hot, at, (0, 0, 0), 5, 0.2 * wu, 0.3 * wu, 1.0, 0, 0);
+		Puff(Tex("h4blast"), true, mid, at, (0, 0, 0), 9, 0.08 * wu, 0.22 * wu, 1.0, 0, 3);
+		for(int i = 0; i < 2; i++) Puff(Tex("h4vapor"), true, Mix(mid, deep, frandom[HCESFX](0, 0.6)), at, Cone(yaw, pit, 0, 40) * frandom[HCESFX](0.3, 0.8) * ups, random[HCESFX](18, 26), 0.08 * wu, 0.2 * wu, 0.8, 0.0006 * wu, 1.5);
+		Puff(Tex("h4goo" .. random[HCESFX](0, 3)), true, mid, at, (0, 0, 0), 10, 0.06 * wu, 0.15 * wu, 1.0, 0, 1);
+		TextureID glow = Tex("glow");
+		for(int i = 0; i < 8; i++)
+		{
+			double t = frandom[HCESFX](0, 1);
+			Color c = t < 0.4 ? Mix(hot, mid, t / 0.4) : Mix(mid, deep, (t - 0.4) / 0.6);
+			Puff(glow, true, c, at, Cone(yaw, pit, 0, 75) * frandom[HCESFX](1.5, 4) * ups, random[HCESFX](16, 28), 0.012 * wu, 0.007 * wu, 1.0, -0.004 * wu);
+		}
+	}
+	static void Bounce(int kind, Vector3 at, double yaw, double pit)
+	{
+		double wu = WU, ups = wu / 35;
+		Puff(Tex("h4bounce"), true, Hot(kind), at, (0, 0, 0), 6, 0.06 * wu, 0.09 * wu, 1.0, 0, 0);
+		TextureID glow = Tex("glow");
+		for(int i = 0; i < 3; i++) Puff(glow, true, Mid(kind), at, Cone(yaw, pit, 0, 60) * frandom[HCESFX](2, 4) * ups, random[HCESFX](5, 9), 0.01 * wu, 0.004 * wu, 1.0);
+	}
+	static void Trail(int kind, Vector3 from, Vector3 to)
+	{
+		Vector3 d = level.Vec3Diff(from, to); double dl = d.Length(); if(dl < 0.5) return;
+		TextureID glow = Tex("glow");
+		int n = clamp(int(dl / (0.03 * WU)), 1, 4);
+		FSpawnParticleParams q;
+		q.color1 = Mid(kind); q.texture = glow; q.style = STYLE_Add; q.flags = SPF_FULLBRIGHT;
+		q.lifetime = 7; q.size = 0.045 * WU; q.sizestep = -0.045 * WU / 7; q.startalpha = 0.75; q.fadestep = 0.75 / 7;
+		for(int i = 0; i < n; i++) { q.pos = level.Vec3Offset(from, d * (i + frandom[HCESFX](0, 1)) / n); level.SpawnParticle(q); }
+	}
+
+	// ---- a beam (the Light Rifle's, the Binary Rifle's): from `from` along `dir` until it hits; who it hits takes `dmg`
+	// from `by`. Its line of light (a soft glow of its colour and a white core inside it, fading) and Halo 4's impact
+	static void Beam(Actor shot, Actor by, Vector3 from, Vector3 dir, double dmg, bool binary)
+	{
+		// (through its shooter's own side, as the bolts it was go: HCES_SameSide)
+		let tr = new("HCES_BeamTrace"); tr.by = by;
+		tr.Trace(from, level.PointInSector(from.xy), dir, 8192, 0);
+		double yaw = atan2(dir.y, dir.x), pit = -asin(clamp(dir.z, -1, 1));
+		Vector3 end = tr.Results.HitType != TRACE_HitNone ? tr.Results.HitPos : from + dir * 8192;
+		Actor hit = tr.Results.HitType == TRACE_HitActor ? tr.Results.HitActor : null;
+		if(hit) hit.DamageMobj(shot, by, max(1, int(dmg + 0.5)), 'Fire');
+		int kind = binary ? SNIPER : RIFLE;
+		Vector3 seg = level.Vec3Diff(from, end); double len = seg.Length(); if(len < 1) return;
+		double w = binary ? 3.2 : 2.2;
+		int cnt = clamp(int(len / (w * 0.9)), 6, 220);
+		TextureID glow = Tex("glow"), disc = Tex("h4glow");
+		FSpawnParticleParams q;
+		q.style = STYLE_Add; q.flags = SPF_FULLBRIGHT;
+		int life = binary ? 10 : 6;
+		for(int j = 0; j < cnt; j++)
+		{
+			q.pos = level.Vec3Offset(from, seg * ((j + 0.5) / cnt));
+			if(j % 2 == 0) { q.texture = glow; q.color1 = Mid(kind); q.size = w * 7; q.startalpha = 0.35; q.lifetime = life; q.fadestep = 0.35 / life; q.sizestep = -w * 3.5 / life; level.SpawnParticle(q); }
+			q.texture = disc; q.color1 = Hot(kind); q.size = w * 2.2; q.startalpha = 1.0; q.lifetime = life; q.fadestep = 1.0 / life; q.sizestep = -w * 1.8 / life; level.SpawnParticle(q);
+		}
+		if(tr.Results.HitType != TRACE_HitNone && !(tr.Results.HitType == TRACE_HitCeiling && tr.Results.HitSector && tr.Results.HitSector.GetTexture(Sector.ceiling) == skyflatnum)) Impact(kind, level.Vec3Offset(end, -dir * 4), yaw + 180, -pit, binary ? 1.6 : 1);
+	}
+
+	// ---- the bullets' tracers (HDE Maps' own: HDEMP_Bullets): a streak of glow behind each round, a tic at a time,
+	// its colour, width and length by its gun; none within 60 units of the gun
+	enum EBul { B_AUTO, B_PRECISE, B_SNIPER, B_PELLET, B_CARBINE }
+	enum ELook { L_KIND, L_RED, L_YELLOW, L_MAGNUM, L_GREEN, L_CANNON }
+	static void BulletLook(Name n, out int k, out int l)
+	{
+		k = B_AUTO; l = L_KIND;
+		// (as the HDE version's rounds' HDE guns: HCE_ARBullet the MA5B's, HCE_PistolBullet the Sidekick's, and so on)
+		if(n == 'HCE_SniperBullet' || n == 'HCE_StanchionRail') { k = B_SNIPER; l = L_GREEN; }
+		else if(n == 'HCE_BattleRifleARBullet' || n == 'HCE_DMRSniperBullet') { k = B_PRECISE; l = L_GREEN; }
+		else if(n == 'HCE_PistolBullet' || n == 'HCE_SidekickRound') { k = B_PRECISE; l = L_RED; }
+		else if(n == 'HCE_CommandoARBullet') l = L_GREEN;
+		else if(n == 'HCE_SMGRound') l = L_RED;
+		else if(n == 'HCE_ARBullet' || n == 'HCE_MA37Round') l = L_YELLOW;
+		else if(n == 'HCE_GPMGBullet') l = L_CANNON;
+		else if(n == 'HCE_ShotgunPellet' || n == 'HCE_DBLShotgunPellet' || n == 'HCE_BulldogBuckshot') k = B_PELLET;
+		else if(n == 'HCE_CarbineRound') k = B_CARBINE;
+	}
+	static Color Tint(int k) { return k == B_SNIPER ? Color(255, 230, 240, 255) : k == B_PRECISE ? Color(255, 255, 238, 196) : k == B_CARBINE ? Color(255, 110, 255, 90) : k == B_PELLET ? Color(255, 255, 180, 80) : Color(255, 255, 196, 90); }
+	static Color LookTint(int k, int l) { return l == L_RED ? Color(255, 255, 50, 35) : (l == L_YELLOW || l == L_MAGNUM) ? Color(255, 255, 225, 40) : l == L_CANNON ? Color(255, 255, 170, 60) : l == L_GREEN ? Color(255, 110, 255, 110) : Tint(k); }
+	static double LookWidth(int k, int l) { return (k == B_SNIPER ? 2.6 : k == B_PRECISE ? 2.0 : k == B_PELLET ? 1.6 : 2.3) * (l == L_MAGNUM ? 1.8 : l == L_CANNON ? 4.0 : 1); }
+	static double LookLen(int k, int l) { return (k == B_SNIPER ? 280 : k == B_PRECISE ? 180 : k == B_PELLET ? 70 : 130) * (l == L_MAGNUM ? 1.3 : l == L_CANNON ? 1.6 : 1); }
+	static void Streak(Vector3 head, Vector3 dir, double len, double w, Color c, Vector3 vel, double alpha)
+	{
+		int cnt = clamp(int(len / (w * 0.4)), 4, 200);
+		Color hot = Color(255, (c.r + 255) / 2, (c.g + 255) / 2, (c.b + 255) / 2);
+		TextureID tx = Tex("glow"), disc = Tex("h4glow");
+		FSpawnParticleParams q;
+		q.style = STYLE_Add; q.flags = SPF_FULLBRIGHT; q.lifetime = 1; q.vel = vel;
+		for(int j = 0; j < cnt; j++)
+		{
+			double t = j / double(cnt), f = 1 - t;
+			q.pos = level.Vec3Offset(head, -dir * len * t);
+			if(j % 3 == 0) { q.texture = tx; q.color1 = c; q.size = w * 6 * (1 - 0.5 * t); q.startalpha = alpha * 0.18 * f; level.SpawnParticle(q); }
+			q.texture = disc; q.color1 = t < 0.2 ? hot : c; q.size = w * 2.4 * (1 - 0.5 * t); q.startalpha = alpha * (f ** 0.7);
+			level.SpawnParticle(q);
+		}
+		q.pos = head; q.texture = disc; q.color1 = hot; q.size = w * 3; q.startalpha = alpha; level.SpawnParticle(q);
+	}
+}
+
+// (a beam's way: through its shooter and its shooter's side, stopping at the first other it can hurt, or a wall)
+class HCES_BeamTrace : LineTracer
+{
+	Actor by;
+	override ETraceStatus TraceCallback()
+	{
+		if(Results.HitType != TRACE_HitActor) return Results.HitType == TRACE_HitWall && Results.Tier == TIER_Middle && Results.HitLine && !(Results.HitLine.flags & (Line.ML_BLOCKING | Line.ML_BLOCKEVERYTHING)) && Results.HitLine.sidedef[1] ? TRACE_Skip : TRACE_Stop;
+		let a = Results.HitActor;
+		if(a == by || !a.bSHOOTABLE || a.health <= 0) return TRACE_Skip;
+		if(by && a.bISMONSTER && by.bISMONSTER && a.bFRIENDLY == by.bFRIENDLY && !a.player && !by.player) return TRACE_Skip;
+		return TRACE_Stop;
+	}
+}

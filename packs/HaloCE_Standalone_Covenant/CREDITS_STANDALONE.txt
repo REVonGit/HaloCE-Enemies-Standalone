@@ -5,3 +5,8 @@ ZScript/HaloCE/hces_lib.zsc is ported from HaloDoom Evolved (Local_DEV branch), 
 sprites (sprites/hces, renamed HZ**) and projectile models (models/hces) are copied from it. All credit for
 those assets and the original code goes to the HaloDoom Evolved team. HDE was made under Microsoft's Game
 Content Usage Rules; Halo is a trademark of Microsoft. Not for sale.
+
+The shots' looks in ZScript/HaloCE/hces_mpfx.zsc (the plasma bolts, the Scattershot's slug, the Light and Binary
+Rifles' beams, the bullets' tracers) are ported from Halo Doom Multiplayer (HDE Maps), and their particle pictures
+(graphics/hcesmp, sprites/H4SPA0) are its own, made from SPV3's and Halo 4's effects; Halo is a trademark of
+Microsoft.

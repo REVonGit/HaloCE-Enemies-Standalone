@@ -55,6 +55,12 @@ class HCE_BinaryRifleBolt : HCES_HardlightGreen
 	{
 		HCES_SlowProjectile.BaseDamage 90;
 	}
+	// (HDE Maps' Binary Rifle: a beam, the line of light along the way it was fired, its hit at once; hces_mpfx.zsc)
+	override void Tick()
+	{
+		if(bMISSILE && !isFrozen() && vel.Length() > 0.01) { HCES_MP.Beam(self, target, pos, vel.Unit(), truedamage, true); Destroy(); return; }
+		Super.Tick();
+	}
 }
 
 class HCE_BulldogBuckshot : HCES_ShotgunPellet
@@ -138,6 +144,12 @@ class HCE_LightRifleBolt : HCES_HardlightBlue
 	Default
 	{
 		HCES_SlowProjectile.BaseDamage 18;
+	}
+	// (HDE Maps' Light Rifle: a beam, the line of light along the way it was fired, its hit at once; hces_mpfx.zsc)
+	override void Tick()
+	{
+		if(bMISSILE && !isFrozen() && vel.Length() > 0.01) { HCES_MP.Beam(self, target, pos, vel.Unit(), truedamage, false); Destroy(); return; }
+		Super.Tick();
 	}
 }
 

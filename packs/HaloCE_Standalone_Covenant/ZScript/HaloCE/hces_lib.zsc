@@ -419,7 +419,18 @@ class HCES_Bullet : HCES_Projectile
 {
 	Color impactCol;
 	Property ImpactColor : impactCol;
-	Default { Radius 1; Height 1; RenderStyle "Add"; Decal "BulletChip"; HCES_Bullet.ImpactColor "FAF611"; }
+	Default { Radius 1; Height 1; RenderStyle "Add"; Decal "BulletChip"; HCES_Bullet.ImpactColor "FAF611"; +INVISIBLE }
+	// (its tracer: HDE Maps' own, a streak of glow behind it by its gun, hces_mpfx.zsc; the tracer model no more)
+	Vector3 gunAt; bool gunSet; int bk, bl;
+	override void Tick()
+	{
+		if(!gunSet) { gunSet = true; gunAt = pos; HCES_MP.BulletLook(GetClassName(), bk, bl); }
+		Super.Tick();
+		if(bDestroyed || !bMISSILE || isFrozen() || vel.Length() < 1) return;
+		double flown = level.Vec3Diff(gunAt, pos).Length() + vel.Length();
+		double len = min(HCES_MP.LookLen(bk, bl), flown - 60);
+		if(len > 4) HCES_MP.Streak(pos, vel.Unit(), len, HCES_MP.LookWidth(bk, bl), HCES_MP.LookTint(bk, bl), vel, bk == HCES_MP.B_PELLET ? 0.6 : 1.0);
+	}
 	States
 	{
 	Spawn:
@@ -463,52 +474,209 @@ class HCES_PlasmaBolt : HCES_Projectile
 	Color col, core1, core2;
 	Property PlasmaColor : col;
 	Property CoreColors : core1, core2;
+	// its look, HDE Maps' own (hces_mpfx.zsc; its zscript/vehicles.zsc HDEMP_RifleBolt and the rest, Halo CE's from
+	// SPV3's tags): a glow drawn a tic at a time where it flies (its size in world units, a core in it, a teardrop's tail
+	// of that many smaller glows, a wisp of smoke left behind), and its own burst where it lands
+	enum ELook { L_RIFLE, L_PISTOL, L_CARBINE, L_CHARGED }
+	int look; Color head, coreCol, smokeCol, burn0, burn1; double glow, coreSize, smokeAlpha; int drop;
+	Property Look : look;
+	Property Head : head;
+	Property Glow : glow;
+	Property Core : coreCol, coreSize;
+	Property Drop : drop;
+	Property Smoke : smokeCol, smokeAlpha;
+	Property Burn : burn0, burn1;
+	double flown; bool landed;
 	Default
 	{
 		Speed 73; RenderStyle "Shaded"; Alpha 0.6; Scale 0.5; DamageType "Plasma";
 		HCES_Projectile.BaseDamage 10;
 		HCES_PlasmaBolt.PlasmaColor "13ED63";
 		HCES_PlasmaBolt.CoreColors "13EDA8", "FFFFFF";
+		+INVISIBLE
+		// (the plasma pistol's: a green teardrop with a white-cyan core)
+		HCES_PlasmaBolt.Look L_PISTOL; HCES_PlasmaBolt.Glow 0.104; HCES_PlasmaBolt.Head "20ff70"; HCES_PlasmaBolt.Core "e0fff4", 0.5; HCES_PlasmaBolt.Drop 4;
+		HCES_PlasmaBolt.Burn "00ff40", "00ff00";
 	}
-	override void PostBeginPlay()
+	Vector3 Way() { return (cos(pitch) * cos(angle), cos(pitch) * sin(angle), -sin(pitch)); }
+	Vector3 LandedAt() { return level.Vec3Offset(pos, -4 * Way()); }
+	override void Tick()
 	{
-		super.PostBeginPlay();
-		SetShade(col);
+		Vector3 was = pos;
+		Super.Tick();
+		if(landed || bDestroyed || isFrozen() || !bMISSILE) return;
+		Vector3 d = level.Vec3Diff(was, pos);
+		if(flown > 0)
+		{
+			double wu = HCES_MP.WU, r = glow * wu; TextureID gt = HCES_MP.Tex("sv3glow");
+			HCES_MP.Puff(gt, true, head, was, d, 1, r, r, 1.0);
+			if(coreSize > 0) { HCES_MP.Puff(gt, true, head, was, d, 1, r * 0.75, r * 0.75, 1.0); HCES_MP.Puff(gt, true, coreCol, was, d, 1, r * coreSize, r * coreSize, 1.0); }
+			Vector3 back = d.Length() > 0.01 ? -d.Unit() : -Way();
+			for(int k = 1; k <= drop; k++) HCES_MP.Puff(gt, true, head, was + back * r * 0.3 * k, d, 1, r * (1 - 0.14 * k), r * (1 - 0.14 * k), 1.0 - 0.15 * k);
+			if(smokeAlpha > 0)
+			{
+				int n = clamp(int(d.Length() / (0.04 * wu)), 1, 4);
+				for(int k = 0; k < n; k++)
+				{
+					Vector3 at = was + d * (k / double(n)) + (frandom[HCESFX](-1, 1), frandom[HCESFX](-1, 1), frandom[HCESFX](-1, 1)) * 0.006 * wu;
+					HCES_MP.Puff(HCES_MP.Tex("sv3smoke" .. random[HCESFX](0, 3)), true, smokeCol, at, (frandom[HCESFX](-1, 1), frandom[HCESFX](-1, 1), frandom[HCESFX](0, 1.5)) * 0.004 * wu, random[HCESFX](10, 16), r * 0.45, r * 1.3, smokeAlpha, 0, 2);
+				}
+			}
+			if(look == L_CHARGED) ChargedTrail(was, d);
+		}
+		flown += d.Length();
+	}
+	// (the charged bolt's trail: arcs round its head, its charge at its tail, a bolt of lightning thrown on, a ring of
+	// arcs every other tic, an orb or two left behind, a wisp at its tail)
+	void ChargedTrail(Vector3 was, Vector3 v)
+	{
+		double wu = HCES_MP.WU * 1.8, ups = HCES_MP.WU / 35;
+		Vector3 way = Way();
+		HCES_MP.Puff(HCES_MP.Tex("sv3arc" .. random[HCESFX](0, 5)), true, Arc(), was + way * 0.02 * wu, v, 1, frandom[HCESFX](0.125, 0.135) * wu, 0.13 * wu, 1.0, 0, 0);
+		HCES_MP.Puff(HCES_MP.Tex("sv3arc" .. random[HCESFX](0, 5)), true, Arc(), was - way * 0.115 * wu, v, 1, frandom[HCESFX](0.0775, 0.0875) * wu, 0.08 * wu, 1.0, 0, 0);
+		HCES_MP.Puff(HCES_MP.Tex("sv3charge" .. random[HCESFX](0, 1)), true, Green(), was - way * 0.45 * wu, v, 1, frandom[HCESFX](0.0375, 0.045) * wu, 0.04 * wu, 0.7, 0, 0);
+		double r = frandom[HCESFX](0.0875, 0.125) * wu;
+		HCES_MP.Puff(HCES_MP.Tex("sv3ebolt" .. random[HCESFX](0, 3)), true, Arc(), was, way * frandom[HCESFX](7, 10) * ups, 5, r, r * 1.5, 1.0, 0, 0.2);
+		if(GetAge() & 1) { r = frandom[HCESFX](0.085, 0.115) * wu; HCES_MP.Puff(HCES_MP.Tex("sv3ring" .. random[HCESFX](0, 2)), true, Arc(), was, way * frandom[HCESFX](7, 10) * ups, random[HCESFX](12, 16), r, r * 1.7, 1.0, 0, 0); }
+		for(int i = random[HCESFX](1, 2); i > 0; i--)
+			HCES_MP.Puff(HCES_MP.Tex("sv3orb" .. random[HCESFX](0, 3)), true, HCES_MP.Mix(0xFF00FF40, 0xFF00FFFF, frandom[HCESFX](0, 1)), was + (frandom[HCESFX](-1, 1), frandom[HCESFX](-1, 1), frandom[HCESFX](-1, 1)) * 0.085 * wu, (0, 0, 0), random[HCESFX](14, 24), frandom[HCESFX](0.0175, 0.0225) * wu, 0.002 * wu, 1.0, 0.01);
+		r = frandom[HCESFX](0.055, 0.085) * wu;
+		HCES_MP.Puff(HCES_MP.Tex("sv3wisp" .. random[HCESFX](0, 2)), true, 0xFF00FF00, was - way * 0.45 * wu, v * 0.5, random[HCESFX](5, 7), r, r * 1.05, frandom[HCESFX](0.3, 0.5), 0, 3.4);
+	}
+	// (its tints: the pistol's cyan to green, its arcs', its dark smoke's, its bright; the Pulse Carbine's purple)
+	Color Cyan() { return look == L_CARBINE ? HCES_MP.Mix(0xFFE6A0FF, 0xFFA040FF, frandom[HCESFX](0, 1)) : HCES_MP.Mix(0xFF00FFFF, 0xFF00FF80, frandom[HCESFX](0, 1)); }
+	Color Arc() { return look == L_CARBINE ? HCES_MP.Mix(0xFFE6A0FF, 0xFFF4E0FF, frandom[HCESFX](0, 1)) : HCES_MP.Mix(0xFF00FFFF, 0xFF80FFFF, frandom[HCESFX](0, 1)); }
+	Color Dark() { return look == L_CARBINE ? HCES_MP.Mix(0xFF3A1656, 0xFF2A1656, frandom[HCESFX](0, 1)) : HCES_MP.Mix(0xFF16561A, 0xFF165636, frandom[HCESFX](0, 1)); }
+	Color Wisp() { return look == L_CARBINE ? HCES_MP.Mix(0xFF9000FF, 0xFFC040FF, frandom[HCESFX](0, 1)) : HCES_MP.Mix(0xFF00FF00, 0xFF00FF80, frandom[HCESFX](0, 1)); }
+	Color Green() { return HCES_MP.Mix(burn0, burn1, frandom[HCESFX](0, 1)); }
+	// where it lands: its burst, by its look
+	void Land()
+	{
+		if(landed) return;
+		landed = true;
+		double wu = HCES_MP.WU, ups = wu / 35, yaw = angle + 180, pit = -pitch;
+		Vector3 at = LandedAt();
+		if(look == L_RIFLE)
+		{	// (the star flash, the shield flash, flashes thrown back; sparks; smoke; dust, a warm flash, chunks melting)
+			HCES_MP.Puff(HCES_MP.Tex("sv3flash"), true, Green(), at, HCES_MP.Cone(yaw, pit, 0, 70) * frandom[HCESFX](2, 3) * ups * HCES_MP.DRAG, 10, frandom[HCESFX](0.145, 0.185) * wu, 0.17 * wu, 1.0, 0, 0);
+			HCES_MP.Puff(HCES_MP.Tex("sv3burst"), true, Green(), at, (0, 0, 0), 10, frandom[HCESFX](0.15, 0.185) * wu, 0.17 * wu, 1.0, 0, 3.4);
+			for(int i = random[HCESFX](2, 3); i > 0; i--)
+				HCES_MP.Puff(HCES_MP.Tex("sv3flashb" .. random[HCESFX](0, 2)), true, burn0, at, HCES_MP.Cone(yaw, pit, 0, 30) * frandom[HCESFX](2, 3) * ups * HCES_MP.DRAG, 35, frandom[HCESFX](0.15, 0.185) * wu, 0.15 * wu, 1.0, 0, 0);
+			for(int i = random[HCESFX](4, 6); i > 0; i--)
+				HCES_MP.Puff(HCES_MP.Tex("sv3spark" .. random[HCESFX](0, 1)), true, Green(), at, HCES_MP.Cone(yaw, pit, 0, 35) * frandom[HCESFX](2, 3.25) * ups, random[HCESFX](35, 44), frandom[HCESFX](0.05, 0.065) * wu, 0.05 * wu, 1.0, -0.12, 0);
+			for(int i = 0; i < 6; i++)
+				HCES_MP.Puff(HCES_MP.Tex("sv3smoke" .. random[HCESFX](0, 3)), true, Green(), at, HCES_MP.Cone(yaw, pit, 0, 20) * frandom[HCESFX](0.75, 4.5) * ups * HCES_MP.DRAG, 15, frandom[HCESFX](0.145, 0.182) * wu, 0.17 * wu, 1.0, 0, 6.9);
+			for(int i = 0; i < 5; i++)
+				HCES_MP.Puff(HCES_MP.Tex("sv3smoke" .. random[HCESFX](0, 3)), true, Green(), at, HCES_MP.Cone(yaw, pit, 0, 40) * frandom[HCESFX](0.5, 3) * ups * HCES_MP.DRAG, random[HCESFX](18, 30), frandom[HCESFX](0.075, 0.1) * wu, 0.09 * wu, 1.0, 0, 10.3);
+			Dust(at, yaw, pit);
+			for(int i = 0; i < 2; i++)
+				HCES_MP.Puff(HCES_MP.Tex("sv3chunk" .. random[HCESFX](0, 1)), true, 0xFFFFFFFF, at, HCES_MP.Cone(yaw, pit, 0, 20) * frandom[HCESFX](0.65, 0.9) * ups, random[HCESFX](44, 52), frandom[HCESFX](0.0115, 0.0245) * wu, 0.012 * wu, 1.0, -0.12, 12);
+			return;
+		}
+		if(look == L_CHARGED)
+		{	// (bolts of lightning all ways, sparks, a vortex, green residue that hangs and falls, plasma smoke)
+			for(int i = 0; i < 10; i++)
+				HCES_MP.Puff(HCES_MP.Tex("sv3ebolt" .. random[HCESFX](0, 3)), true, Arc(), at, (0, 0, 0), 5, frandom[HCESFX](0.8, 0.9) * wu, 0.85 * wu, 1.0, 0, 0);
+			for(int i = 0; i < 8; i++)
+				HCES_MP.Puff(HCES_MP.Tex("sv3spark" .. random[HCESFX](0, 1)), true, Green(), at, HCES_MP.Cone(yaw, pit, 0, 50) * frandom[HCESFX](2, 3.25) * ups, random[HCESFX](26, 44), frandom[HCESFX](0.11, 0.125) * wu, 0.1 * wu, 1.0, -0.12, 0);
+			for(int i = 0; i < 3; i++)
+			{
+				double r = frandom[HCESFX](0.5, 0.7) * wu;
+				HCES_MP.Puff(HCES_MP.Tex("sv3vortex" .. random[HCESFX](0, 1)), true, HCES_MP.Mix(0xFF00FF40, 0xFF00FFFF, frandom[HCESFX](0, 1)), at, (0, 0, 0), random[HCESFX](4, 9), r * 0.5, r * 2, 1.0, 0, 3);
+			}
+			for(int i = 0; i < 14; i++)
+				HCES_MP.Puff(HCES_MP.Tex("sv3orb" .. random[HCESFX](0, 3)), true, HCES_MP.Mix(0xFF00FF40, 0xFF00FFFF, frandom[HCESFX](0, 1)), at, i < 10 ? HCES_MP.Cone(yaw, pit, 0, 180) * frandom[HCESFX](3.75, 4.5) * ups : HCES_MP.Cone(yaw, pit, 0, 150) * frandom[HCESFX](2, 2.8) * ups, 63, frandom[HCESFX](0.045, 0.055) * wu, 0.05 * wu, 1.0, -0.02, 0);
+			for(int i = 0; i < 6; i++)
+			{
+				double r = frandom[HCESFX](0.3, 0.4) * wu;
+				HCES_MP.Puff(HCES_MP.Tex("sv3wisp" .. random[HCESFX](0, 2)), true, HCES_MP.Mix(0xFF00FF40, 0xFF00FF80, frandom[HCESFX](0, 1)), at, HCES_MP.Cone(yaw, pit, 0, 180) * frandom[HCESFX](2.25, 2.75) * ups * HCES_MP.DRAG, random[HCESFX](5, 7), r, r * 1.05, 1.0, 0, 1.4);
+				HCES_MP.Puff(HCES_MP.Tex("sv3wispl" .. random[HCESFX](0, 1)), false, Dark(), at, HCES_MP.Cone(yaw, pit, 0, 180) * frandom[HCESFX](1.25, 2) * ups * HCES_MP.DRAG, random[HCESFX](21, 30), r, r * 1.2, 0.6, 0, 1.4);
+			}
+			return;
+		}
+		// (the pistol's and the Pulse Carbine's: orbs thrown out, falling sparks, a flash of arcs, four flashes
+		// crosswise, bright wisps and dark ones, dust and a warm flash)
+		for(int i = 0; i < 5; i++)
+			HCES_MP.Puff(HCES_MP.Tex("sv3orb" .. random[HCESFX](0, 3)), true, Cyan(), at, HCES_MP.Cone(yaw, pit, 0, 90) * frandom[HCESFX](1.55, 2.5) * ups, 7, frandom[HCESFX](0.0265, 0.0295) * wu, 0.028 * wu, 1.0);
+		for(int i = 0; i < 4; i++)
+			HCES_MP.Puff(HCES_MP.Tex("sv3spark" .. random[HCESFX](0, 1)), true, Green(), at, HCES_MP.Cone(yaw, pit, 0, 50) * frandom[HCESFX](1.45, 2.05) * ups, random[HCESFX](26, 44), frandom[HCESFX](0.05, 0.065) * wu, 0.05 * wu, 1.0, -0.12, 0);
+		HCES_MP.Puff(HCES_MP.Tex("sv3arc" .. random[HCESFX](0, 5)), true, Arc(), at, (0, 0, 0), 2, frandom[HCESFX](0.25, 0.28) * wu, 0.27 * wu, 1.0, 0, 0);
+		for(int i = 0; i < 4; i++)
+			HCES_MP.Puff(HCES_MP.Tex("sv3flashb" .. random[HCESFX](0, 2)), true, Green(), at, HCES_MP.Cone(yaw + (i == 0 ? 35 : i == 1 ? -35 : 0), pit + (i == 2 ? 35 : i == 3 ? -35 : 0), 0, 15) * frandom[HCESFX](2, 3) * ups * HCES_MP.DRAG, 35, frandom[HCESFX](0.11, 0.15) * wu, 0.12 * wu, 1.0, 0, 0);
 		for(int i = 0; i < 2; i++)
 		{
-			let c = Spawn("HCES_PlasmaCore", pos);
-			if(c) { c.master = self; c.A_SetScale(scale.x * (i ? 0.7 : 1.0)); c.SetShade(i ? core2 : core1); }
+			double r = frandom[HCESFX](0.08, 0.11) * wu;
+			HCES_MP.Puff(HCES_MP.Tex("sv3wisp" .. random[HCESFX](0, 2)), true, Wisp(), at, HCES_MP.Cone(yaw, pit, 0, 8) * frandom[HCESFX](1.5, 1.6) * ups * HCES_MP.DRAG, random[HCESFX](5, 7), r, r * 1.05, 1.0, 0, 1.4);
+			HCES_MP.Puff(HCES_MP.Tex("sv3wispl" .. random[HCESFX](0, 1)), false, Dark(), at, HCES_MP.Cone(yaw, pit, 0, 12) * frandom[HCESFX](1.5, 1.6) * ups * HCES_MP.DRAG, random[HCESFX](21, 30), r, r * 1.2, 0.45, 0, 1.4);
+		}
+		Dust(at, yaw, pit);
+	}
+	void Dust(Vector3 at, double yaw, double pit)
+	{
+		double wu = HCES_MP.WU, ups = wu / 35;
+		for(int i = 0; i < 2; i++)
+			HCES_MP.Puff(HCES_MP.Tex("sv3dust" .. random[HCESFX](0, 1)), false, HCES_MP.Mix(0xFF4D4D4D, 0xFFB9B9B9, frandom[HCESFX](0, 1)), at, HCES_MP.Cone(yaw, pit, 0, 60) * frandom[HCESFX](0.2, 0.8) * ups, random[HCESFX](40, 55), frandom[HCESFX](0.185, 0.275) * wu, 0.33 * wu, 0.65, 0, 0.4);
+		HCES_MP.Puff(HCES_MP.Tex("sv3hit"), true, HCES_MP.Mix(0xFFFFC891, 0xFFFFD7AA, frandom[HCESFX](0, 1)), at, (0, 0, 0), 3, 0.08 * wu, 0.1 * wu, 1.0, 0, 0);
+	}
+	// (the charged bolt's, for half a second after it: smoke and orbs where it was)
+	void After()
+	{
+		double wu = HCES_MP.WU, ups = wu / 35, yaw = angle + 180, pit = -pitch;
+		Vector3 at = LandedAt();
+		HCES_MP.Puff(HCES_MP.Tex("sv3smoke" .. random[HCESFX](0, 3)), true, Wisp(), at, HCES_MP.Cone(yaw, pit, 0, 8) * frandom[HCESFX](0.2, 0.6) * ups, 15, frandom[HCESFX](0.22, 0.27) * wu, 0.25 * wu, 1.0, 0, 1.3);
+		HCES_MP.Puff(HCES_MP.Tex("sv3orb" .. random[HCESFX](0, 3)), true, Cyan(), at, HCES_MP.Cone(yaw, pit, 0, 8) * frandom[HCESFX](0.2, 0.6) * ups, 7, frandom[HCESFX](0.15, 0.2) * wu, 0.17 * wu, 1.0, 0, 1.3);
+	}
+	// (homing that gives up once it has missed: its target well off its way, or drawing away though it was closing,
+	// HDE Maps' HDEMP_CarbineBolt's and HDEMP_ChargedBolt's; none at all past `tics` of it)
+	double lastDist; int homed; bool gaveUp;
+	void HomeLimited(double share, double maxTurn, double maxOff, int tics)
+	{
+		if(gaveUp || !tracer) return;
+		if(tracer.health <= 0 || (tics > 0 && ++homed > tics)) { tracer = null; gaveUp = true; return; }
+		double sp = vel.Length(); if(sp < 0.01) return;
+		Vector3 d = level.Vec3Diff(pos, tracer.pos + (0, 0, tracer.height * 0.7)); double dist = d.Length(); if(dist < 1) return;
+		Vector3 dir = vel / sp, to = d / dist;
+		double off = acos(clamp(dir dot to, -1, 1));
+		if(off > maxOff || (lastDist > 0 && dist > lastDist + 0.5 && off > 25)) { tracer = null; gaveUp = true; return; }
+		lastDist = dist;
+		double turn = min(off * share, maxTurn);
+		if(off > 0.01)
+		{
+			Vector3 nd = (dir * sin(off - turn) + to * sin(turn)) / sin(off);
+			vel = nd.Unit() * sp;
+			angle = atan2(vel.y, vel.x); pitch = -asin(clamp(vel.z / sp, -1, 1));
 		}
 	}
 	States
 	{
 	Spawn:
-		HCEM A 1 Bright
-		{
-			HCES_Math.Particles(self, col, 2, 2, 10, (4, 4, 4));
-			// the soft halo of its colour round the ball, trailing a little (Halo CE's plasma)
-			if(!(GetAge() % 2))
-			{
-				HCES_EnemyBase.HCE_Glow(self, col, 3, 30, alpha: 0.5, grow: -3);
-				HCES_EnemyBase.HCE_Glow(self, col, 6, 18, -vel * 0.5, vel * 0.1, 0.45, -2.5);
-			}
-		}
+		HCEM A 1 Bright;
 		Loop;
 	Death:
 	XDeath:
 	Crash:
-		TNT1 A 1 { HCES_Math.Particles(self, col, 24, 3, 8, (6, 6, 6)); }
+		TNT1 A 1 Land();
 		Stop;
 	}
 }
 class HCES_PlasmaPistolBolt : HCES_PlasmaBolt { }
 class HCES_PlasmaRifleBolt : HCES_PlasmaBolt
 {
-	Default { Speed 87; Scale 0.65; HCES_Projectile.BaseDamage 12; HCES_PlasmaBolt.PlasmaColor "13AFED"; HCES_PlasmaBolt.CoreColors "1358ED", "FFFFFF"; }
+	Default
+	{
+		Speed 87; Scale 0.65; HCES_Projectile.BaseDamage 12; HCES_PlasmaBolt.PlasmaColor "13AFED"; HCES_PlasmaBolt.CoreColors "1358ED", "FFFFFF";
+		// (a ball of blue light with a white core and a wisp of blue smoke)
+		HCES_PlasmaBolt.Look L_RIFLE; HCES_PlasmaBolt.Glow 0.21; HCES_PlasmaBolt.Head "2a5cff"; HCES_PlasmaBolt.Core "eef4ff", 0.42; HCES_PlasmaBolt.Drop 0;
+		HCES_PlasmaBolt.Smoke "5a90ff", 0.85; HCES_PlasmaBolt.Burn "0000ff", "0080ff";
+	}
 }
 class HCES_ChargedPlasma : HCES_PlasmaBolt          // overcharged plasma pistol: big, homing, splash
 {
-	Default { Speed 25; Alpha 1.0; Scale 1.0; Decal "Scorch"; HCES_Projectile.BaseDamage 70; HCES_Projectile.ExplodeDamage 32; }
+	Default
+	{
+		Speed 25; Alpha 1.0; Scale 1.0; Decal "Scorch"; HCES_Projectile.BaseDamage 70; HCES_Projectile.ExplodeDamage 32;
+		HCES_PlasmaBolt.Look L_CHARGED; HCES_PlasmaBolt.Glow 0.234; HCES_PlasmaBolt.Head "60ffb0"; HCES_PlasmaBolt.Core "ffffff", 0; HCES_PlasmaBolt.Drop 0;
+	}
 	override void PostBeginPlay()
 	{
 		super.PostBeginPlay();
@@ -517,7 +685,9 @@ class HCES_ChargedPlasma : HCES_PlasmaBolt          // overcharged plasma pistol
 	override void Tick()
 	{
 		super.Tick();
-		if(bMISSILE && !isFrozen()) Handle_Homing(3.0, true);
+		if(bDestroyed || isFrozen()) return;
+		if(bMISSILE && GetAge() >= 35 * 3) { Destroy(); return; }      // (it flies three seconds)
+		if(bMISSILE) HomeLimited(0.125, 8, 75, 0);      // (no circling a target it missed)
 	}
 	States
 	{
@@ -526,25 +696,34 @@ class HCES_ChargedPlasma : HCES_PlasmaBolt          // overcharged plasma pistol
 	Crash:
 		TNT1 A 1
 		{
-			HCES_Math.Particles(self, col, 40, 4, 10, (8, 8, 8));
+			Land();
 			HCES_Math.Blast(self, target, int(explode_dmg), 128, 'Plasma', 0.5);
 		}
+		TNT1 AAAAAAAAAAAAAA 1 After();
 		Stop;
 	}
 }
 class HCES_PulseCarbineProj : HCES_PlasmaBolt       // slow launch, accelerating, homing
 {
 	double thrust;
-	Default { Speed 11; Alpha 0.9; Scale 0.8; HCES_Projectile.BaseDamage 20; HCES_PlasmaBolt.PlasmaColor "13AFED"; HCES_PlasmaBolt.CoreColors "1358ED", "FFFFFF"; }
+	Default
+	{
+		Speed 11; Alpha 0.9; Scale 0.8; HCES_Projectile.BaseDamage 20; HCES_PlasmaBolt.PlasmaColor "13AFED"; HCES_PlasmaBolt.CoreColors "1358ED", "FFFFFF";
+		// (the plasma pistol's teardrop, in purple)
+		HCES_PlasmaBolt.Look L_CARBINE; HCES_PlasmaBolt.Head "c070ff"; HCES_PlasmaBolt.Core "f4e4ff", 0.55; HCES_PlasmaBolt.Burn "a000ff", "8000ff";
+	}
 	override void Tick()
 	{
 		super.Tick();
-		if(!bMISSILE || isFrozen()) return;
-		thrust = min((thrust ? thrust : 0.25) + 0.05, 1.5);
+		if(bDestroyed || !bMISSILE || isFrozen()) return;
+		if(GetAge() > 175) { ExplodeMissile(); return; }      // (five seconds in flight at most: no bolt circling for good)
+		thrust = min((thrust ? thrust : 0.40) + 0.05, 1.5);
 		double s = 46 * thrust;
 		if(vel.Length() > 0.01) vel = vel.Unit() * s;
-		Handle_Homing(1.0 + thrust * 2, true);
+		Handle_Homing(min(1.0 + thrust * 2, 4.0), true);
 	}
+	// (HDE Maps': it turns at most four degrees a tic, homes no longer than two seconds, and gives up once it has missed)
+	override void Handle_Homing(double turnMax, bool ignoreCorpses) { HomeLimited(0.05 + thrust * 0.05, turnMax, 70, 70); }
 }
 
 // ---------------------------------------------------------------- needles (stick, then shatter or supercombine)
@@ -564,7 +743,7 @@ class HCES_Needle : HCES_SlowProjectile
 	HCES_NeedleCounter cnt;
 	Default
 	{
-		Radius 2; Height 5; Speed 15; Scale 0.25; RenderStyle "Add";
+		Radius 2; Height 5; Speed 22.8; Scale 0.25; RenderStyle "Add";      // (HDE Maps' needle: 100 m/s)
 		Translation "0:255=@70[128, 17, 247]";
 		BounceType "Doom"; BounceCount 3; +BOUNCEONWALLS +BOUNCEONFLOORS +BOUNCEONCEILINGS -BOUNCEONACTORS
 		BounceSound "HCES/Needler/Ricochet";
@@ -665,7 +844,7 @@ class HCES_SpikerSpike : HCES_SlowProjectile
 {
 	Default
 	{
-		Speed 46; Gravity 0.25; -NOGRAVITY Scale 0.5; DamageType "Nailgun";
+		Speed 73; Gravity 0.25; -NOGRAVITY Scale 0.5; DamageType "Nailgun";      // (HDE Maps' Spiker: 320 m/s)
 		Translation "0:255=@65[245, 164, 66]";
 		HCES_SlowProjectile.BaseDamage 12;
 	}
@@ -940,6 +1119,15 @@ class HCES_PlasmaCasterProj : HCES_PlasmaGrenade
 		super.DoExplode();
 		HCES_Math.Particles(self, "18B4ED", 30, 4, 10);
 	}
+	// (HDE Maps' Plasma Caster's: it goes off a second after it sticks, not two)
+	States
+	{
+	Crash:
+	XDeath:
+	Death:
+		HZPG A 35 { A_StartSound("HCES/Halo/Grenade/Plasma/Armed", CHAN_BODY, CHANF_OVERLAP); A_AlertMonsters(128); }
+		Goto Detonate;
+	}
 }
 
 class HCES_PlasmaCasterMini : HCES_PlasmaGrenade
@@ -988,7 +1176,34 @@ class HCES_Hardlight : HCES_SlowProjectile
 class HCES_HardlightBlue : HCES_Hardlight { }
 class HCES_HardlightGreen : HCES_Hardlight { Default { HCES_Hardlight.LightColor "00FF4C"; } }
 class HCES_HardlightCyan : HCES_Hardlight { Default { HCES_Hardlight.LightColor "0096FF"; } }
+// (the Scattershot's: HDE Maps' own, Halo 4's purple slug: its trail, a flash at each bounce, its burst; hces_mpfx.zsc)
 class HCES_HardlightViolet : HCES_Hardlight
 {
-	Default { HCES_Hardlight.LightColor "9100F9"; BounceType "Doom"; BounceCount 3; +BOUNCEONWALLS; +BOUNCEONFLOORS; +BOUNCEONCEILINGS; -BOUNCEONACTORS; }
+	Vector3 way;
+	Default { HCES_Hardlight.LightColor "9100F9"; BounceType "Doom"; BounceCount 3; +BOUNCEONWALLS; +BOUNCEONFLOORS; +BOUNCEONCEILINGS; -BOUNCEONACTORS; Scale 0.3; Alpha 1.0; +BRIGHT }
+	override void Tick()
+	{
+		Vector3 from = pos;
+		Super.Tick();
+		if(bDestroyed || isFrozen()) return;
+		A_SetRoll(roll + 5, SPF_INTERPOLATE);
+		if(vel.Length() > 0.01) way = vel.Unit();
+		if(bMISSILE) HCES_MP.Trail(HCES_MP.PURPLE, from, pos);
+	}
+	double WayYaw() { return atan2(way.y, way.x); }
+	double WayPitch() { return -asin(clamp(way.z, -1, 1)); }
+	States
+	{
+	Spawn:
+		H4SP A 2 Bright;
+		Loop;
+	Bounce:
+		H4SP A 1 Bright { HCES_MP.Bounce(HCES_MP.PURPLE, pos, WayYaw(), WayPitch()); }
+		Goto Spawn;
+	Death:
+	XDeath:
+	Crash:
+		TNT1 A 1 { HCES_MP.Detonate(HCES_MP.PURPLE, pos, WayYaw() + 180, -WayPitch()); }
+		Stop;
+	}
 }
