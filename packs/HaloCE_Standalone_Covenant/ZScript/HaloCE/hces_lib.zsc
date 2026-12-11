@@ -17,6 +17,9 @@
 // ---------------------------------------------------------------- math
 class HCES_Math abstract
 {
+	// an inventory item by its class's name, looked up at run time (another mod's class: HDE Maps' HDEMP_Riding and the
+	// like, which the Standalone doesn't hold; none when that mod isn't loaded)
+	static clearscope Inventory Has(Actor a, Name n) { class<Inventory> c = n; return a && c ? a.FindInventory(c) : null; }
 	static double Lerp(double a, double b, double t) { return a + (b - a) * t; }
 
 	static double LerpDegrees(double a, double b, double t)

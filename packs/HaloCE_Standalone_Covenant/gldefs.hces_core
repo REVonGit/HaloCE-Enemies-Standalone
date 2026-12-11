@@ -240,3 +240,22 @@ object HCES_PlasmaCasterCluster
 {
 	frame HZPG { light HCES_BlueLight }
 }
+object HCE_LocustPlasma
+{
+	frame HCEM { light HCES_OrangeLight }
+}
+
+object HCE_LocustShrapnel
+{
+	frame HCEM { light HCES_OrangeLight }
+}
+
+object HCE_GorgonBallista
+{
+	frame HCEM { light HCES_PinkLight }
+}
+
+object HCE_GorgonSplinter
+{
+	frame HCEM { light HCES_PinkLight }
+}

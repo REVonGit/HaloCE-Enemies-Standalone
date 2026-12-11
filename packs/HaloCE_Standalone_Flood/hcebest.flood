@@ -1,18 +1,29 @@
 // the Halo CE enemies bestiary (hce_bestiary.zsc)
-E	HCE_FloodcombatHumanArmoredAssaultRifle	Flood	Flood (Armored Marine host)	Combat Form: Human Armored	HU39	FloodArmored	30469	Assault Rifle, Pistol, Rocket Launcher, Shotgun, Sniper Rifle
+E	HCE_FloodBomber	Flood	Bomber Form	Bomber Form	HU8Q	FloodBomber	30581	-
+E	HCE_FloodThrasher	Flood	Thrasher Form	Thrasher Form	HU8R	FloodThrasher	30582	-
+E	HCE_FloodcombatHumanArmoredAssaultRifle	Flood	Flood (Armored Marine host)	Combat Form: Human Armored	HU39	FloodArmored	30469	Any gun but the Forerunners'
 E	HCE_FloodcombatEliteCommanderEnergySword	Flood	Flood (Elite Commander host)	Combat Form: Elite Commander	HU2P	EliteCommander,FloodEliteCommander	30485	Energy Sword
-E	HCE_FloodcombatEliteUltraFuelRod	Flood	Flood (Elite Ultra host)	Combat Form: Elite Ultra	HU37	Elite,FloodEliteUltra	30486	Fuel Rod
-E	HCE_FloodcombatEliteAssaultRifle	Flood	Flood (Elite host)	Combat Form: Elite	HU2O	Elite,FloodElite	30213	Assault Rifle, Needler, Pistol, Plasma Pistol, Plasma Rifle, Rocket Launcher, Shotgun, Sniper Rifle, Flamethrower
+E	HCE_FloodcombatEliteUltraFuelRod	Flood	Flood (Elite Ultra host)	Combat Form: Elite Ultra	HU37	Elite,FloodEliteUltra	30486	Any gun but the Forerunners'
+E	HCE_FloodcombatEliteAssaultRifle	Flood	Flood (Elite host)	Combat Form: Elite	HU2O	Elite,FloodElite	30213	Any gun but the Forerunners'
 E	HCE_FloodcombatEliteStealthUnarmed	Flood	Flood (Elite host)	Combat Form: Stealth Elite	HU36	Elite,FloodElite	30222	-
-E	HCE_FloodGrunt	Flood	Flood (Grunt host)	Combat Form: Grunt	HU26	FloodGrunt	30459	Needler, Plasma Pistol
-E	HCE_FloodcombatHumanUnarmoredAssaultRifle	Flood	Flood (Marine host)	Combat Form: Human Unarmored	HU3O	FloodMarine	30465	Assault Rifle, Pistol
-E	HCE_FloodcombatOdstAssaultRifle	Flood	Flood (ODST host)	Combat Form: ODST	HU3R	FloodODST	30461	Assault Rifle, Shotgun, Sniper Rifle
-E	HCE_FloodcombatHumanAssaultRifle	Flood	Flood (human host)	Combat Form: Human	HU3F	FloodHuman	30224	Assault Rifle, Needler, Pistol, Plasma Pistol, Plasma Rifle, Rocket Launcher, Shotgun, Flamethrower
-E	HCE_FloodcombatEliteMajorNeedler	Flood	Flood (shielded Elite host)	Combat Form: Elite Major	HU2R	EliteMajor,FloodEliteArmored	30480	Needler, Plasma Pistol, Plasma Rifle
-E	HCE_FloodcombatEliteMinorNeedler	Flood	Flood (shielded Elite host)	Combat Form: Elite Minor	HU2V	EliteMinor,FloodEliteArmored	30476	Needler, Plasma Pistol, Plasma Rifle
+E	HCE_FloodGrunt	Flood	Flood (Grunt host)	Combat Form: Grunt	HU26	FloodGrunt	30459	Any gun but the Forerunners'
+E	HCE_FloodcombatHumanUnarmoredAssaultRifle	Flood	Flood (Marine host)	Combat Form: Human Unarmored	HU3O	FloodMarine	30465	Any gun but the Forerunners'
+E	HCE_FloodcombatOdstAssaultRifle	Flood	Flood (ODST host)	Combat Form: ODST	HU3R	FloodODST	30461	Any gun but the Forerunners'
+E	HCE_FloodcombatHumanAssaultRifle	Flood	Flood (human host)	Combat Form: Human	HU3F	FloodHuman	30224	Any gun but the Forerunners'
+E	HCE_FloodcombatEliteMajorNeedler	Flood	Flood (shielded Elite host)	Combat Form: Elite Major	HU2R	EliteMajor,FloodEliteArmored	30480	Any gun but the Forerunners'
+E	HCE_FloodcombatEliteMinorNeedler	Flood	Flood (shielded Elite host)	Combat Form: Elite Minor	HU2V	EliteMinor,FloodEliteArmored	30476	Any gun but the Forerunners'
 E	HCE_FloodJuggernaut	Flood	Flood Juggernaut	Flood Juggernaut	HU2A	FloodJuggernaut	30501	-
 E	HCE_Floodcarrier	Flood	Flood carrier form	Carrier Form	HU2B	FloodCarrier	30212	-
 E	HCE_FloodInfection	Flood	Flood infection form	Infection Form	HU29	FloodInfection	30233	-
+E	HCE_FloodTank	Flood	Tank Form	Tank Form	HU8S	FloodTank	30583	-
+E	HCE_FloodStalker	Flood	Stalker Form	Stalker Form	HU8T	FloodStalker	30584	-
+E	HCE_FloodRanged	Flood	Ranged Form	Ranged Form	HU8U	FloodRanged	30585	-
+E	HCE_FloodInfestor	Flood	Infestor Form	Infestor Form	HU8V	FloodInfestor	30586	-
+E	HCE_FloodSpawner	Flood	Spawner Form	Spawner Form	HU8W	FloodSpawner	30587	-
+E	HCE_FloodSeeder	Flood	Seeder Form	Seeder Form	HU8X	FloodSeeder	30588	-
+E	HCE_FloodAbomination	Flood	Abomination	Abomination	HU8Y	FloodAbomination	30589	-
+L	FloodBomber	Bomber form. A drifting sac of Flood biomass that carries infection forms over ground the Flood cannot cross on foot, and lets them fall on whoever is below. It has no other weapon and needs none: left alone it keeps dropping them. Shoot it down early and from a distance, for it bursts as a carrier does and what it was holding comes out. An Engineer the Flood has taken becomes one.
+L	FloodThrasher	Thrasher form. A heavy Flood pure form built to break lines: it roars, runs its enemy down on all fours and lays about with both arms, and a charge that connects throws its victim back. It takes a great deal of killing. Do not let it close; keep to ground it has to go round, and put everything into it while it comes.
 L	Elite	Sangheili. The Covenant's warrior caste and its field officers: tall, fast, and protected by a recharging energy shield. They command the lesser races, roll out of grenade blasts, and fall back to let their shields return before pressing again. Their armor color tells their rank.
 L	EliteCommander	A gold-armored Commander, veteran of many campaigns. Commanders lead from the front and favor the energy sword.
 L	EliteMajor	A red-armored Major. Stronger shields than a Minor, better aim, and a commander's habit of directing the Grunts around it.
@@ -29,10 +40,10 @@ L	FloodInfection	The Flood's infection form: a small, balloon-like parasite that
 L	FloodJuggernaut	A hulking tank form grown from the biomass of many hosts, nearly twice a Hunter's height, with a heavy carapace and long, scything arms. It carries no weapon and needs none: it charges, leaps across the room onto its prey and smashes whatever it reaches. It shrugs off small-arms fire; bring heavy weapons, keep moving and never let it close the distance.
 L	FloodMarine	A Marine taken by the Flood in fatigues and no armour, its own head lolling on its shoulder while the Flood's grows from its chest.
 L	FloodODST	An Orbital Drop Shock Trooper taken by the Flood, still in its black armour. Tougher than the other human forms, and it still knows how to use the rifle, shotgun or sniper rifle it died with.
-E	HCE_FloodcombatBruteCaptainPlasmaRifle	Flood	Flood (Brute host)	Combat Form: Brute Captain	HU2C	FloodcombatBrute	30555	Plasma Rifle, Shotgun
-E	HCE_FloodcombatBruteMajorShotgun	Flood	Flood (Brute host)	Combat Form: Brute Major	HU2I	FloodcombatBrute	30553	Shotgun, Spiker
-E	HCE_FloodcombatBruteMinorAssaultRifle	Flood	Flood (Brute host)	Combat Form: Brute Minor	HU2L	FloodcombatBrute	30549	Assault Rifle, Plasma Rifle
-E	HCE_FloodcombatBruteHonorGuardAssaultRifle	Flood	Honor Guard	Combat Form: Brute Honor Guard	HU2F	FloodcombatBrute	30558	Assault Rifle, Spiker
+E	HCE_FloodcombatBruteCaptainPlasmaRifle	Flood	Flood (Brute host)	Combat Form: Brute Captain	HU2C	FloodcombatBrute	30555	Any gun but the Forerunners'
+E	HCE_FloodcombatBruteMajorShotgun	Flood	Flood (Brute host)	Combat Form: Brute Major	HU2I	FloodcombatBrute	30553	Any gun but the Forerunners'
+E	HCE_FloodcombatBruteMinorAssaultRifle	Flood	Flood (Brute host)	Combat Form: Brute Minor	HU2L	FloodcombatBrute	30549	Any gun but the Forerunners'
+E	HCE_FloodcombatBruteHonorGuardAssaultRifle	Flood	Honor Guard	Combat Form: Brute Honor Guard	HU2F	FloodcombatBrute	30558	Any gun but the Forerunners'
 L	FloodcombatBrute	A Jiralhanae taken by the Flood. Its left arm has become a long, jointed claw, tendrils sprout where its head once sat, and the head itself hangs slumped on its shoulder, still wearing its rank's helmet. It keeps a Brute's bulk and strength, fires whatever weapon it held when it fell, and leaps in to tear at you with the claw. Like every combat form, it may rise again unless it is torn apart.
 E	HCE_FloodBlindWolf	Flood	Flood (Wolf host)	Flood Wolf	-	FloodBlindWolf	30576	-
 E	HCE_FloodJackal	Flood	Flood (Jackal host)	Flood Jackal	-	FloodJackal	30574	-
@@ -40,3 +51,10 @@ E	HCE_FloodcombatDraethPlasmaRifle	Flood	Flood (Dr'aeth host)	Combat Form: Dr'ae
 L	FloodBlindWolf	One of the eyeless jungle beasts, taken and remade by the Flood. Tougher than the living animal and twice as savage, it hangs back to rake its prey with volleys of bone spikes grown from its back, then charges, leaps and mauls whatever it lands on. Don't let the spikes pin you down: kill it before it closes.
 L	FloodJackal	A Kig-Yar taken by the Flood and folded low onto all of its limbs, more crawling thing than soldier. It scuttles in fast and close to the ground, up walls and across ceilings, spits bile as it comes, springs from across the room and tears with its claws. Light and quick to drop, but it rarely comes alone, and it is on you before you see it.
 L	FloodDraeth	A Dr'aeth taken by the Flood, its old armour split and grown through, its helmet still on. It fights as a Flood Elite does, with whatever gun it held, and leaps on its prey; a fallen one rises again unless it is torn apart.
+L	FloodTank	Tank form. The heaviest of the Flood's pure forms, grown from the biomass of many hosts: armour and arm and little else. It has no ranged attack; it walks its enemy down and beats them flat. Keep your distance and keep firing; it does not tire and it does not stop.
+L	FloodStalker	Stalker form. The quick pure form: light, low and fast across any ground. It runs its prey down, lunges from well outside arm's reach and claws. It dies easily when it can be hit; the trouble is hitting it.
+L	FloodRanged	Ranged form. A pure form that has made itself into a gun. It roots where it has a line and looses volleys of bone spikes; it is slow on its feet and weak once reached. Close with it, or break its line of sight.
+L	FloodInfestor	Infestor form. A low, four-legged runner with a sack of infection forms slung beneath it. It runs its enemy down and bites; killed, the sack splits and what it carried comes out. Burn it, or be ready for them.
+L	FloodSpawner	Spawner form. A walking hive. It is slow and no fighter, but while it can see an enemy it heaves and lets out infection forms, again and again, and more come out of the body when it falls. Kill it first.
+L	FloodSeeder	Seeder form. A drifting stalk of Flood biomass that spits bile from above. It is frail and bursts when shot down, letting out an infection form or two.
+L	FloodAbomination	Abomination. The Flood's giant: the biomass of a battlefield walking as one body. It swings with arms like trees, rears and slams the ground to throw back everything near it, and from a distance heaves pods of infection forms at its enemy. It takes a great deal of killing. Stay out of the slam, stay moving, and do not let the forms it throws pile up behind you.

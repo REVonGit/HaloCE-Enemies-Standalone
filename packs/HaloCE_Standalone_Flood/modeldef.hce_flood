@@ -921,6 +921,7 @@ Model HCE_FloodBlindWolf
 	FrameIndex HCEM A 0 0
 }
 
+
 // the Flood Jackal's burst: SPV3's flood_spider garbage, its legs (frame A) and arms (frame B) (hce_flood_crawl.zsc)
 Model HCE_FloodJackalGib
 {

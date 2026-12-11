@@ -164,13 +164,23 @@ mixin class HCE_SquadCode
 	// Holds an exact spot (take position, a stack by a door, a place in a cleared room): the hold order on spot, facing
 	// face; via: a point to pass through on the way (the doorway). The way there is planned round walls, ledges and
 	// hazards (HCE_PlanPath), through via first when there is one.
-	void HCE_HoldSpot(vector2 spot, double face, vector2 via = (0, 0), bool useVia = false)
+	// (later: tics from now his way there is planned, he setting off straight for it meanwhile. A whole squad sent
+	// somewhere at once each planned its way in the tic of the order, a search of thousands of cells a man: 55 to 300
+	// ms for 80 of them, a hitch on every "take position" (the user's performance log). The order gives each a turn,
+	// one a tic)
+	int hce_planAt;
+	void HCE_HoldSpot(vector2 spot, double face, vector2 via = (0, 0), bool useVia = false, int later = 0)
 	{
 		if(!HCE_InSquad() || health <= 0 || hce_betrayed) return;
 		hce_pathX.Clear(); hce_pathY.Clear();
 		vector2 from = pos.xy;
-		if(useVia) { HCE_PlanPath(from, via); from = via; }
-		HCE_PlanPath(from, spot);
+		hce_planAt = 0;
+		if(later > 0 && !useVia) hce_planAt = level.maptime + later;
+		else
+		{
+			if(useVia) { HCE_PlanPath(from, via); from = via; }
+			HCE_PlanPath(from, spot);
+		}
 		useVia = false;
 		hce_squadOrder = HCE_ORDER_HOLD;
 		hce_holdPos = (spot, pos.z);
@@ -183,7 +193,7 @@ mixin class HCE_SquadCode
 	}
 
 	// The way from a to b for this body, added to hce_pathX / Y (the turning points, then b): an A* search over a
-	// 32-unit grid round the two (to 384 units past them, 6000 cells at most) whose cells are open floor he fits on
+	// 32-unit grid round the two (to 384 units past them, 3000 cells looked at at most) whose cells are open floor he fits on
 	// (headroom, no wall within his radius, no hazard he isn't already in) and whose steps are walkable (a rise or
 	// drop of 24 at most, no wall or impassable line crossed), the corners then cut wherever a straight walk does as
 	// well. No way found: straight there.
@@ -201,13 +211,13 @@ mixin class HCE_SquadCode
 		Array<int> open;
 		g[si] = 0; cst[si] = 1; open.Push(si);
 		int found = -1, n = 0;
-		while(open.Size() > 0 && n++ < 6000)
+		while(open.Size() > 0 && n++ < 3000)
 		{
 			int bi = 0; double bf = 1e18;
 			for(int k = 0; k < open.Size(); k++)
 			{
 				int c = open[k];
-				double f = g[c] + (HCE_Cell(c, W, x0, y0, STEP) - b).Length();
+				double f = g[c] + 1.6 * (HCE_Cell(c, W, x0, y0, STEP) - b).Length();      // (weighted toward the goal: over open ground it goes nearly straight at it, a fraction of the cells looked at, for a way a little less than the shortest)
 				if(f < bf) { bf = f; bi = k; }
 			}
 			int c = open[bi]; open.Delete(bi); cst[c] = 2;
@@ -417,11 +427,42 @@ mixin class HCE_SquadCode
 	// "take position": the squad goes to where the player points, each to a spot of his own around it (rings 2.2
 	// radii apart, on the same floor, with a clear way from the point), facing the way the player looks. Pointed at
 	// a lift, they crowd onto its floor: spots inside that sector only, and whoever doesn't fit waits beside it
+	// where a player looks from and which way: his view, which in one of HDE-Maps' vehicles is its seat's camera, not
+	// his own eyes (his body is held still in the seat, turned whichever way it was: every order aimed by the
+	// crosshair went off that way, the user's "orders don't seem to work from the driver's seat")
+	static Vector3, double, double HCE_Eye(PlayerPawn pl)
+	{
+		Actor eye = pl.player ? pl.player.camera : null;
+		if(eye && eye != pl) return eye.pos + (0, 0, eye.CameraHeight > 0 ? eye.CameraHeight : 0), eye.angle, eye.pitch;
+		return pl.pos + (0, 0, pl.player ? pl.player.viewheight : pl.height * 0.8), pl.angle, pl.pitch;
+	}
+	// a line from there along his aim (flags: LineTrace's; TRF_ABSPOSITION is added)
+	static void HCE_EyeTrace(PlayerPawn pl, double dist, int flags, out FLineTraceData d)
+	{
+		Vector3 o; double a, p; [o, a, p] = HCE_Eye(pl);
+		pl.LineTrace(a, dist, p, flags | TRF_ABSPOSITION, o.z, o.x, o.y, data: d);
+	}
+	// the first monster or player along his aim (past anything else in the way, his own vehicle's hull among it), or null
+	static Actor HCE_EyeActor(PlayerPawn pl, double dist)
+	{
+		Vector3 o; double a, p; [o, a, p] = HCE_Eye(pl);
+		Vector3 dir = (Actor.AngleToVector(a, cos(p)), -sin(p));
+		for(int k = 0; k < 6 && dist > 0; k++)
+		{
+			FLineTraceData d;
+			pl.LineTrace(a, dist, p, TRF_ABSPOSITION, o.z, o.x, o.y, data: d);
+			if(d.HitType != TRACE_HitActor || !d.HitActor) return null;
+			let t = d.HitActor;
+			if(t != pl && t.health > 0 && (t.bISMONSTER || t.player)) return t;
+			double went = d.Distance + max(t.radius, 8) * 2; o += dir * went; dist -= went;
+		}
+		return null;
+	}
 	static void HCE_TakePosition(Array<HCES_EnemyBase> squad, PlayerPawn pl)
 	{
 		if(squad.Size() == 0 || !pl || !pl.player) return;
 		FLineTraceData d;
-		pl.LineTrace(pl.angle, 4096, pl.pitch, TRF_THRUACTORS, pl.player.viewheight, data: d);
+		HCE_EyeTrace(pl, 4096, TRF_THRUACTORS, d);
 		vector2 at = d.HitLocation.xy;
 		if(d.HitType == TRACE_HitWall)                    // a wall: the floor in front of it
 			at -= Actor.AngleToVector(pl.angle, squad[0].radius * 2);
@@ -431,9 +472,10 @@ mixin class HCE_SquadCode
 		bool lift = HCE_IsLift(sec);
 		double r = 0;
 		for(int i = 0; i < squad.Size(); i++) r = max(r, squad[i].radius);
+		if(HCE_MountedOrders.TakePosition(squad, pl, at, z, r)) return;      // (with vehicles in it: theirs, and the squad in files off it)
 		double gap = r * 2.2;
 		Array<double> sx, sy; Array<bool> onLift;
-		for(int ring = 0; ring <= 8 && sx.Size() < squad.Size() * 3; ring++)
+		for(int ring = 0; ring <= 12 && sx.Size() < squad.Size() + (lift ? squad.Size() * 2 : 6); ring++)      // (enough places and a few over; on a lift three times, its own found among them)
 		{
 			int n = ring == 0 ? 1 : ring * 6;
 			for(int k = 0; k < n; k++)
@@ -460,10 +502,10 @@ mixin class HCE_SquadCode
 			vector2 p = (ox[i], oy[i]);
 			int best = 0;
 			for(int j = 1; j < left.Size(); j++) if((left[j].pos.xy - p).Length() < (left[best].pos.xy - p).Length()) best = j;
-			left[best].HCE_HoldSpot(p, pl.angle);
+			left[best].HCE_HoldSpot(p, pl.angle, later: i);
 			left.Delete(best);
 		}
-		for(int i = 0; i < left.Size(); i++) left[i].HCE_HoldSpot((ox[ox.Size() - 1], oy[oy.Size() - 1]), pl.angle);
+		for(int i = 0; i < left.Size(); i++) left[i].HCE_HoldSpot((ox[ox.Size() - 1], oy[oy.Size() - 1]), pl.angle, later: 90 + i);
 	}
 
 	// "press that button": walk to the switch the player pointed at and use it
@@ -518,6 +560,7 @@ mixin class HCE_SquadCode
 	// player, or walks to its slot in the player's HCE_Formation: a new slot only once it moved enough, trail navigation
 	// round corners, walk / run hysteresis, settling when blocked, matching pace beside a walking player, and turning to
 	// its sector in place. Ends with the move animation and a target scan every 10 tics.
+	const HCE_VEHICLE_ROOM = 400.0;      // (how far off the squad keeps from the player's vehicle)
 	virtual void HCE_Follow()
 	{
 		let p = HCE_SquadPlayer();
@@ -564,6 +607,17 @@ mixin class HCE_SquadCode
 				if(abs(DeltaAngle(hce_fmNewFace, hce_formFace)) > 20 || hce_fmTurning) hce_formFace = hce_fmNewFace;
 				hce_formTics = level.maptime + 6;
 			}
+			// the player at the wheel of (or riding) one of HDE-Maps' vehicles: the squad keeps a ring round him, well off
+			// it, for its driver's room (the user's "marines don't crowd around a vehicle once all seats are occupied so
+			// the driver has proper clearance"), each on the ring where he stands; those sent to a seat
+			// (HDEMP_MarineBoarding, HDE-Maps') go to it
+			if(HCES_Math.Has(p, 'HDEMP_Riding') && !HCES_Math.Has(self, 'HDEMP_MarineBoarding') && !hce_formation.escort)      // (its files down his vehicle's sides, when its hull is known: HCE_Formation.EscortSpot)
+			{
+				vector2 off = pos.xy - p.pos.xy; double ol = off.Length();
+				off = ol > 1 ? off / ol : (cos(angle + 180), sin(angle + 180));
+				hce_formSpot = p.pos.xy + off * HCE_VEHICLE_ROOM; hce_fmSettledBy = (0, 0);
+				hce_formFace = atan2(-off.y, -off.x);
+			}
 			vector2 dv = hce_formSpot - pos.xy;
 			double gd = dv.Length(), d = Distance2D(p);
 			// round corners: no straight way to its place, so the newest point on the player's trail it can reach
@@ -591,29 +645,30 @@ mixin class HCE_SquadCode
 			if(hce_navVia != (0, 0) && gd > 40 && d > 160) { dv = hce_navVia - pos.xy; if(dv.Length() < 32) hce_navVia = (0, 0); else gd = max(gd, dv.Length() + 41); }   // (a trail point is off his place: he keeps walking)
 			// walk to his place once he's well off it (64), and on until he's on it (20): no stop-start at its edge
 			// with the player on the move he keeps pace in his place rather than stopping on it and starting again
-			double pv = p.vel.xy.Length();
+			vector2 pvel = hce_formation.lv;      // (his vehicle's going while he rides: HCE_Formation)
+			double pv = pvel.Length();
 			bool pMoving = pv > 1.5;
-			if(!pMoving && (d <= 72 || gd < 20)) { hce_fmWalking = false; hce_fmHurry = false; }
+			if(!pMoving && ((d <= 72 && !hce_formation.escort) || gd < 20)) { hce_fmWalking = false; hce_fmHurry = false; }
 			else if(!hce_fmWalking && gd > (pMoving ? 32 : 64)) { hce_fmWalking = true; hce_fmStuck = 0; }
 			// blocked by the men round him or by the ground: he settles where he is until the player moves on
 			if(hce_fmWalking) hce_fmStuck = HCE_OnMovingLift() ? 0 : (pos.xy - hce_fmLastPos).Length() < 1.0 ? hce_fmStuck + 1 : max(0, hce_fmStuck - 1);   // riding a lift isn't being stuck
 			hce_fmLastPos = pos.xy;
-			if(hce_fmWalking && !pMoving && (hce_fmStuck > 14 && gd < 110 || hce_fmStuck > 45))
+			if(hce_fmWalking && !pMoving && (hce_fmStuck > 14 && gd < 110 || (hce_fmStuck > 45 && hce_formation.tight)))      // (settling wherever the crowd held him up is for a passage, where there is nowhere else: in the open, a big squad settled in heaps short of its places, round him on foot as round his vehicle)
 			{
 				hce_fmWalking = false; hce_fmHurry = false; hce_formSpot = pos.xy; hce_fmSettledBy = p.pos.xy; hce_fmSettledZ = pos.z;
 			}
 			if(hce_fmWalking)
 			{
-				bool fast = gd > 160 || d > 500 || p.vel.xy.Length() > hce_walkSpeed * 1.2;
+				bool fast = gd > 160 || d > 500 || pv > hce_walkSpeed * 1.2;
 				if(fast) hce_fmHurry = true;
-				else if(gd < 96 && d < 400 && p.vel.xy.Length() < hce_walkSpeed * 0.8) hce_fmHurry = false;   // runs on until nearly there
+				else if(gd < 96 && d < 400 && pv < hce_walkSpeed * 0.8) hce_fmHurry = false;   // runs on until nearly there
 				double spd = hce_fmHurry ? hce_runSpeed : hce_walkSpeed;
 				double mang = atan2(dv.y, dv.x);
 				if(pMoving && gd < 48)
 				{
 					// in his place and the player walking: his pace and his way, eased back onto the slot
 					spd = clamp(pv * (0.85 + gd / 160), 1, hce_runSpeed);
-					vector2 want = p.vel.xy.Unit() * pv + dv * 0.15;
+					vector2 want = pvel.Unit() * pv + dv * 0.15;
 					mang = atan2(want.y, want.x);
 				}
 				HCE_Move(mang, spd);
@@ -738,11 +793,13 @@ mixin class HCE_SquadCode
 		let p = HCE_SquadPlayer();
 		if(!p || health <= 0) return false;
 		double a0 = p.angle + 180;
+		// (the player in one of HDE-Maps' vehicles: out on the squad's ring round it, never under its wheels)
+		double r0 = HCES_Math.Has(p, 'HDEMP_Riding') ? HCE_VEHICLE_ROOM : 72;
 		for(int r = 0; r < 4; r++)
 			for(int i = 0; i < 8; i++)
 			{
 				double a = a0 + ((i % 2) ? 1 : -1) * ((i + 1) / 2) * 40;
-				vector2 sp = p.pos.xy + AngleToVector(a, 72 + 48 * r);
+				vector2 sp = p.pos.xy + AngleToVector(a, r0 + 48 * r);
 				double fz = HCE_FloorAt(sp.x, sp.y, p.floorz + MaxStepHeight);
 				if(!level.IsPointInLevel((sp, fz + 1)) || abs(fz - p.floorz) > MaxStepHeight) continue;
 				if(HCE_CeilAt(sp.x, sp.y, fz, height) - fz < height + 2) continue;
@@ -1018,6 +1075,71 @@ mixin class HCE_SquadCode
 		return true;
 	}
 
+	// "repair vehicle" (the user's new Chief lines, "Repair vehicle"): a Marine with a flamethrower in his hands runs
+	// to the vehicle the player points out (HDE-Maps' vehicles, through its HDEMP_VehicleService: the one in the
+	// crosshair, else his own, else the nearest damaged), stands at its hull and welds it with the flamethrower's
+	// welding laser, as the player can (VEH_FIX of Halo's vitality a tic, HDE-Maps' HDEMP_Vehicle.Fix), until it is
+	// whole, gone, or 30 seconds have passed. (true: busy with it this tic)
+	Actor hce_weldFor; int hce_weldTics, hce_weldPhase; vector3 hce_weldAt;
+	const VEH_FIX = 0.6;
+	static Service HCE_VehService() { return ServiceIterator.Find("HDEMP_VehicleService").Next(); }
+	bool HCE_HasFlamer() { String w = String.Format("%s", hce_dropWeapon); return w ~== "None"; }
+	bool HCE_WeldOrder(Actor veh)
+	{
+		if(!veh || !HCE_InSquad() || health <= 0 || hce_betrayed || !HCE_HasFlamer()) return false;
+		hce_weldFor = veh; hce_weldPhase = 0; hce_weldTics = 35 * 30;
+		hce_scavItem = null; hce_medicFor = null;
+		if(InStateSequence(CurState, ResolveState("Spawn"))) SetStateLabel("See");
+		return true;
+	}
+	void HCE_WeldStop()
+	{
+		if(hce_weldPhase == 1) { A_StopSound(CHAN_7); A_StartSound("HCES/Halo/Weapons/Flamer/Weld/RepairEnd", CHAN_AUTO, CHANF_OVERLAP); HCE_Play(HCE_A_IDLE, true, true); }
+		hce_weldFor = null; hce_weldPhase = 0;
+	}
+	bool HCE_WeldTick()
+	{
+		let svc = HCE_VehService(); let v = hce_weldFor;
+		if(!svc || !v || v.health <= 0 || health <= 0 || hce_betrayed || !HCE_HasFlamer() || --hce_weldTics <= 0) { HCE_WeldStop(); return false; }
+		HCE_StopFireLoop(); hce_shotsLeft = 0;
+		// (where on its hull: the point nearest him, asked again as he goes)
+		if(hce_weldPhase == 0 || level.maptime % 17 == 0)
+		{
+			Array<String> m; svc.GetString("spot", String.Format("%.1f %.1f %.1f", pos.x, pos.y, pos.z + height * 0.5), 0, 0, v).Split(m, " ");
+			if(m.Size() >= 3) hce_weldAt = (m[0].ToDouble(), m[1].ToDouble(), m[2].ToDouble());
+		}
+		vector2 d = hce_weldAt.xy - pos.xy; double dist = d.Length();
+		if(hce_weldPhase == 0)
+		{
+			if(dist > radius + 40)
+			{
+				HCE_Move(VectorAngle(d.x, d.y), hce_runSpeed);
+				A_SetAngle(hce_moveAngle, SPF_INTERPOLATE);
+				HCE_PickMoveAnim();
+				return true;
+			}
+			HCE_Brake(); hce_weldPhase = 1;
+			A_StartSound("HCES/Halo/Weapons/Flamer/Weld/Start", CHAN_AUTO, CHANF_OVERLAP);
+			A_StartSound("HCES/Halo/Weapons/Flamer/Weld/RepairLoop", CHAN_7, CHANF_LOOPING);
+			HCE_Play(HCE_HasAnim(HCE_A_FIRE) ? HCE_A_FIRE : HCE_A_IDLE, true, true);
+		}
+		if(dist > radius + 96) { A_StopSound(CHAN_7); hce_weldPhase = 0; return true; }      // (it moved off: after it)
+		HCE_Brake();
+		A_SetAngle(VectorAngle(d.x, d.y), SPF_INTERPOLATE);
+		// (the laser: an orange line from his gun to the hull, flickering, and HDE's welding sparks where it meets it)
+		vector3 g = HCE_Muzzle(); vector2 o = RotateVector((g.x + radius * 0.5, -g.y), angle);
+		vector3 mu = pos + (o, height * 0.5 + g.z), ray = hce_weldAt - mu; double len = ray.Length();
+		if(level.maptime % 2 == 0)
+		{
+			int n = clamp(int(len / 6), 2, 40);
+			for(int k = 0; k <= n; k++) { vector3 q = ray * (double(k) / n) + (o, height * 0.5 + g.z); A_SpawnParticle("FFA040", SPF_FULLBRIGHT, 2, 2.5, 0, q.x, q.y, q.z); }
+			Name wn = 'WeldingParticleEmitter'; class<Actor> wc = wn; let em = !wc ? null : Spawn(wc, hce_weldAt - (len > 1 ? ray / len : (0, 0, 0)) * 2, ALLOW_REPLACE);
+			if(em) { em.angle = angle + 180; em.pitch = len > 1 ? -asin(clamp(-ray.z / len, -1, 1)) : 0; }
+		}
+		if(svc.GetDouble("fix", "", 0, VEH_FIX, v) <= 0) { HCE_WeldStop(); return true; }
+		return true;
+	}
+
 	bool HCE_IsJohnson() { return hce_voice == 'Marine_Johnson'; }
 
 	// Takes a squad order (HCE_ORDER_FOLLOW / HOLD / REGROUP): hold remembers the spot it stands on, regroup runs for 8 s.
@@ -1191,7 +1313,7 @@ mixin class HCE_SquadCode
 		{
 			moveA = atan2(dv.y, dv.x);
 			spd = l > 96 || hce_breach ? hce_runSpeed : hce_walkSpeed;
-			fire = !hce_postRush && hce_canSee && l < 160;
+			fire = !hce_postRush && hce_canSee;      // (on the way at any distance: a long run to a post with the enemy in view held its fire the whole way)
 			if(hce_ffStepTics > 0) { hce_ffStepTics--; moveA = hce_ffStepAng; spd = hce_runSpeed * 0.7; }
 			HCE_Move(HCE_PickHeading(moveA, toT), spd);
 			if(fire) HCE_UpdateFiring(d);
@@ -1221,6 +1343,7 @@ class HCE_Formation : Thinker
 {
 	const INTERVAL = 112;        // between neighbours on a wedge arm (diagonal)
 	const FILE_GAP = 80;         // between men in file
+	const STANDOFF = 72;         // nobody's place nearer him than this much further back (the user's "they need to not magnetize so close to him")
 	const ARM = 4;               // men per arm before the rest fall in down the middle
 	Actor leader;
 	Array<double> tx, ty;        // the leader's path, newest first, a point every 16 units
@@ -1228,6 +1351,7 @@ class HCE_Formation : Thinker
 	bool tight;
 	vector2 lead;                // the leader's velocity, smoothed: the slots lead it, so a tap or a stop doesn't throw them
 	double ringHeading;          // a big squad's rear arcs turn after him slowly, so his every turn doesn't swing them round
+	int haltTics; bool ringOn; vector2 haltAt; double haltHead;      // (halted on foot: how long, the ring round where he halted, the way he was heading)
 	Array<HCES_EnemyBase> roster;
 	// in a fight (HCES_EnemyBase.HCE_DoctrineUNSC): the drill (1 attack, 2 break contact), which fire team is
 	// rushing (-1 neither: reacting to contact), when it swaps, the side the maneuver element flanks on
@@ -1259,6 +1383,13 @@ class HCE_Formation : Thinker
 	// (file under 224 units, wedge again over 300).
 	override void Tick()
 	{
+		let pcv = CVar.FindCVar("hdemp_perfhud");
+		if(!pcv || pcv.GetInt() < 2) { FormTick(); return; }
+		double t0 = MSTimeF(); FormTick(); double dt = MSTimeF() - t0;
+		if(dt > 4) Console.Printf("HCE SLOW formation %.1f ms roster %d all %d foes %d drill %d", dt, roster.Size(), all.Size(), foes.Size(), drill);
+	}
+	void FormTick()
+	{
 		if(!leader) { Destroy(); return; }
 		for(int i = roster.Size() - 1; i >= 0; i--)
 		{
@@ -1267,7 +1398,25 @@ class HCE_Formation : Thinker
 		}
 		FightTick();
 		PostTick();
+		// (his going: his vehicle's while he rides one. Sat in it he does not move of himself, and every rule here that
+		// asks whether he is on the move, to keep pace with him, to lead his slot, to turn the formation after him,
+		// took him for stood still: the squad walked to where he had been and stopped there, in a heap)
 		vector2 v = leader.vel.xy;
+		int rh = -1;
+		if(RideClear() > 0) { if(!hulls) hulls = HCE_Hulls.Get(); rh = hulls.Holding(leader.pos.xy, leader.pos.z); }
+		if(rh >= 0)
+		{
+			v = (hulls.hc[rh], hulls.hs[rh]) * hulls.hv[rh];
+			double hd = atan2(hulls.hs[rh], hulls.hc[rh]), dh = Actor.DeltaAngle(escHead, hd);
+			if(!escHeadSet || abs(dh) > 100) { escHead = hd; escHeadSet = true; }      // (turned right about: the files change ends, not wheel round it)
+			else escHead += clamp(dh * 0.06, -2.5, 2.5);
+		}
+		else escHeadSet = false;
+		lv = v;
+		// (halted on foot three seconds: the ring, till he has gone 128 from there)
+		if(rh >= 0 || v.Length() > 0.5) haltTics = 0; else haltTics++;
+		if(!ringOn && haltTics > 105) { ringOn = true; haltAt = leader.pos.xy; haltHead = heading; }
+		if(ringOn && (rh >= 0 || (leader.pos.xy - haltAt).Length() > 128)) ringOn = false;
 		if(v.Length() > 1.5) heading += Actor.DeltaAngle(heading, atan2(v.y, v.x)) * 0.12;   // the way he's going
 		lead += (v - lead) * 0.08;
 		ringHeading += Actor.DeltaAngle(ringHeading, heading) * 0.025;
@@ -1427,8 +1576,12 @@ class HCE_Formation : Thinker
 		int k = roster.Find(m);
 		if(k == roster.Size()) { roster.Push(m); k = roster.Size() - 1; }
 		Actor foe = m.target;
-		if(drill == 0 || !foe) { Spot(m, spotTmp, faceTmp); aPos = spotTmp; aR = 64; aRush = false; return; }
-		int team = k % 2;
+		// escorting his vehicle, the fight is fought from the files: its flanks and rear are theirs to hold, and a team
+		// bounding off or bunched behind it is in its way when it turns or backs (the drills are for a leader on foot)
+		Spot(m, spotTmp, faceTmp);
+		if(escort) { aPos = spotTmp; aR = 72; aRush = false; return; }
+		if(drill == 0 || !foe) { Spot(m, spotTmp, faceTmp); aPos = InReach(m, foe, spotTmp); aR = 64; aRush = false; return; }
+		int team = (k / 4) % 2;      // (by fire team: SpotAt's fours)
 		bool moving = bounding == team;
 		double away = foe.AngleTo(leader);
 		if(drill == 2)
@@ -1452,7 +1605,19 @@ class HCE_Formation : Thinker
 			else { aPos = m.hce_postOn ? m.hce_post : m.pos.xy; aR = 64; aRush = false; }
 			return;
 		}
-		Spot(m, spotTmp, faceTmp); aPos = spotTmp; aR = 128; aRush = moving;
+		Spot(m, spotTmp, faceTmp); aPos = InReach(m, foe, spotTmp); aR = 128; aRush = moving;
+	}
+	// a short gun's (a shotgun's) post within its reach of the foe: posted by his slot, out of it, he stood there the
+	// whole fight without a shot. Toward the foe till in reach, no further than 512 from the player
+	vector2 InReach(HCES_EnemyBase m, Actor foe, vector2 p)
+	{
+		if(!foe || foe.health <= 0 || m.hce_maxRange <= 0) return p;
+		double reach = m.hce_maxRange * 0.8;
+		vector2 dv = foe.pos.xy - p; double d = dv.Length();
+		if(d <= reach) return p;
+		vector2 q = p + dv / d * (d - reach), off = q - leader.pos.xy;
+		if(off.Length() > 512) q = leader.pos.xy + off.Unit() * 512;
+		return q;
 	}
 
 	// distance from p to the segment ab
@@ -1526,6 +1691,7 @@ class HCE_Formation : Thinker
 			}
 			sc -= 0.15 * (p - a).Length();
 			sc -= LaneCost(p, m.radius);
+			if(leader && (p - leader.pos.xy).Length() < 104) sc -= 100;      // (not a post at his elbow)
 			for(int i = 0; i < all.Size(); i++)
 			{
 				let o = all[i];
@@ -1564,6 +1730,22 @@ class HCE_Formation : Thinker
 		return a - Actor.AngleToVector(heading, dist);
 	}
 
+	// a place out in the open he can be followed to: no wall between, and no higher or lower than a slope would have
+	// it that far off (Open wants it within a step of his own level, which on a hillside threw most places out: they
+	// were all sent down his path instead, a heap at his heels)
+	bool OpenGround(vector2 p)
+	{
+		if(Walled(p)) return false;
+		double fz = HCES_EnemyBase.HCE_FloorAt(p.x, p.y, leader.pos.z + 64);
+		return abs(fz - leader.floorz) <= 32 + 0.4 * (p - leader.pos.xy).Length();
+	}
+	bool Walled(vector2 p)
+	{
+		vector2 d = p - leader.pos.xy; double l = d.Length();
+		if(l < 1) return false;
+		FLineTraceData tr;
+		return leader.LineTrace(atan2(d.y, d.x), l + 24, 0, TRF_THRUACTORS | TRF_THRUHITSCAN, leader.height * 0.5, data: tr);
+	}
 	// reachable from the leader on his level: no wall between, no big step up or down
 	bool Open(vector2 p)
 	{
@@ -1579,7 +1761,111 @@ class HCE_Formation : Thinker
 	// A member's slot and facing: in file, k+1 gaps back along the leader's path; in the wedge, alternating left / right
 	// arms (4 a side) then down the middle, the last man facing rear; a big squad's overflow stands in arcs behind the
 	// wedge. A slot inside a wall falls back onto the leader's path. Spacing: INTERVAL, FILE_GAP, ARM above.
+	// the player in a vehicle (HDE-Maps' HDEMP_Riding, by name: this pack doesn't hold it): his squad's slots are
+	// round the vehicle, not round him in it, so far out from him. Round him, they stood packed about the vehicle and
+	// in its way, and its driver ran them down or ground to a halt in them (the user's "crashing into groups of
+	// marines that don't try to get out of the way")
+	const RIDE_CLEAR = 224.0;
+	double RideClear()
+	{
+		if(!leader) return 0;
+		Name rn = 'HDEMP_Riding'; class<Inventory> c = rn;      // (by name at run time: the Standalone and other mods don't have it)
+		return c && leader.FindInventory(c) ? RIDE_CLEAR : 0;
+	}
+	HCE_Hulls hulls;
 	void Spot(HCES_EnemyBase m, out vector2 spot, out double face)
+	{
+		SpotRaw(m, spot, face);
+		// (never a place in or right by a vehicle's hull: out of it, and a body's width and a step clear)
+		if(!hulls) hulls = HCE_Hulls.Get();
+		if(hulls.Count() > 0 && m && !HCES_Math.Has(m, 'HDEMP_MarineBoarding'))
+		{
+			double d; vector2 o; [d, o] = hulls.Depth(spot, m.radius, m.pos.z, m.height, 40, 60);
+			if(d > 0 && (escort ? !Walled(spot + o * d) : Open(spot + o * d))) spot += o * d;
+		}
+	}
+	// ---- round a vehicle the player rides in, as infantry move with a vehicle (FM 7-20 app. D: its crew is "blind to
+	// infantry soldiers near their vehicle", so they keep off its hull and out of its way ahead and behind, and guard
+	// its flanks and rear; the Marines' combined patrols' double column, one file each side of the route, dispersed
+	// along its length): files down both its sides, the first abreast of its middle and the rest back from there, a
+	// man every 88, the files of a side 80 apart and staggered; ten to a file, so a big squad stands more files out,
+	// not a longer tail. No place ahead of its nose or behind its tail within its width. On the move each watches
+	// outboard and ahead; halted, straight outboard (the halt's all-round watch); the last rank, the rear.
+	// The hull is HDE-Maps' to tell (HCE_Hulls); without it, the ring round him as before (escort false)
+	bool escort;
+	vector2 lv; double escHead; bool escHeadSet;      // (the leader's going; the way his vehicle's files lie, turned after it steadily)
+	double escWide[2]; int escTic;      // how far out each side's first file walks (left, right): beyond the vehicles that follow his in column
+	void EscortWide(int h)
+	{
+		if(escTic == level.maptime) return;
+		escTic = level.maptime;
+		vector2 c = (hulls.hx[h], hulls.hy[h]), fw = (hulls.hc[h], hulls.hs[h]), lf = (-fw.y, fw.x);
+		double want[2]; want[0] = want[1] = hulls.hw[h] + ESC_OFF;
+		int n = hulls.Count();
+		for(int i = 0; i < n; i++)
+		{
+			if(i == h) continue;
+			vector2 rel = (hulls.hx[i], hulls.hy[i]) - c, fi = (hulls.hc[i], hulls.hs[i]);
+			double al = rel dot fw, lt = rel dot lf;
+			if(al > 200 || al < -1100 || abs(lt) > 420) continue;      // (those in his column: behind him, near his line)
+			double ext = hulls.hw[i] * abs(fw dot fi) + hulls.hl[i] * abs(lf dot fi);
+			want[0] = max(want[0], lt + ext + 110);
+			want[1] = max(want[1], -lt + ext + 110);
+		}
+		for(int k = 0; k < 2; k++)
+		{
+			if(escWide[k] <= 0) escWide[k] = want[k];
+			escWide[k] += clamp(want[k] - escWide[k], -1.5, 4);      // (out quicker than back in)
+		}
+	}
+	const ESC_OFF = 140.0; const ESC_FILE = 80.0; const ESC_GAP = 88.0; const ESC_LEN = 10;
+	bool EscortSpot(HCES_EnemyBase m, out vector2 spot, out double face)
+	{
+		escort = false;
+		if(RideClear() <= 0) return false;
+		if(!hulls) hulls = HCE_Hulls.Get();
+		int h = hulls.Holding(leader.pos.xy, leader.pos.z); if(h < 0) return false;
+		escort = true;
+		int k = roster.Find(m);
+		if(k == roster.Size()) { roster.Push(m); k = roster.Size() - 1; }
+		int n = roster.Size();
+		int files = clamp((n + ESC_LEN * 2 - 1) / (ESC_LEN * 2), 1, 5);
+		int j = k / 2, fl = j % files, row = j / files, rows = ((n + 1) / 2 + files - 1) / files;
+		double side = k % 2 ? -1 : 1;
+		// (the files lie along the way it heads, turned after it steadily so its every swerve doesn't swing them, about
+		// its middle. Not along the track it drove: that doubles back on itself where it has turned about or backed,
+		// and laid both files in one heap on it)
+		if(!escHeadSet) { escHead = atan2(hulls.hs[h], hulls.hc[h]); escHeadSet = true; }
+		vector2 c = (hulls.hx[h], hulls.hy[h]), fw = Actor.AngleToVector(escHead, 1), lf = (-fw.y, fw.x);
+		double hd = escHead;
+		double along = -row * ESC_GAP - (fl % 2) * ESC_GAP * 0.5, lat;
+		EscortWide(h);
+		lat = escWide[side > 0 ? 0 : 1] + m.radius + fl * ESC_FILE;
+		spot = c + fw * along + lf * side * lat + lead * 10;
+		bool moving = lead.Length() > 1;
+		face = row == rows - 1 && rows > 1 ? hd + 180 : hd + side * (moving ? 30 : 90);
+		// (a wall between: in close by its side; still one: down its path behind it. Higher or lower ground is no wall:
+		// on a hillside every place off its level was thrown out, and the squad sent down its track in a heap)
+		if(Walled(spot))
+		{
+			spot = c + fw * along + lf * side * (hulls.hw[h] + m.radius + 56);
+			if(Walled(spot)) spot = TrailPoint(hulls.hl[h] + 120 + row * ESC_GAP + fl * 40);
+		}
+		return true;
+	}
+	void SpotRaw(HCES_EnemyBase m, out vector2 spot, out double face)
+	{
+		if(EscortSpot(m, spot, face)) return;
+		SpotAt(m, spot, face);
+		double clr = RideClear();
+		if(clr <= 0) return;
+		spot -= lead * 10;      // (not where he'll be shortly: that's in his vehicle's way)
+		vector2 d = spot - leader.pos.xy; double l = d.Length();
+		vector2 u = l > 1 ? d / l : -Actor.AngleToVector(heading, 1);
+		vector2 o = leader.pos.xy + u * (l + clr);
+		if(Open(o)) spot = o; else spot = TrailPoint(l + clr);
+	}
+	void SpotAt(HCES_EnemyBase m, out vector2 spot, out double face)
 	{
 		int k = roster.Find(m);
 		if(k == roster.Size()) { roster.Push(m); k = roster.Size() - 1; }
@@ -1587,48 +1873,71 @@ class HCE_Formation : Thinker
 		bool last = k == n - 1 && n > 2;
 		if(tight)
 		{
-			double back = FILE_GAP * (k + 1) + 16;
+			double back = FILE_GAP * (k + 1) + 16 + STANDOFF * 0.6;
 			spot = TrailPoint(back);
 			vector2 ahead = TrailPoint(max(0, back - 32));
 			face = last ? atan2(spot.y - ahead.y, spot.x - ahead.x) : atan2(ahead.y - spot.y, ahead.x - spot.x);
 			return;
 		}
-		double back, lat;
-		if(k >= ARM * 2 && n > ARM * 2 + 4)
+		// ---- the leader on foot, in the open: fire teams of four, each a small wedge (its first man its point, two
+		// back on its flanks, the fourth out past one of them, the side changing team by team), as infantry move when
+		// contact may come (the squad column, fire teams in wedge). The teams stand in columns abreast behind him, the
+		// first directly behind him, the middle columns leading and each further out a step back, so the whole is a
+		// wedge of wedges: the most of its rifles to the front and to both flanks at once, and a line or a ring a few
+		// steps away. As many columns as keeps it about as deep as it is wide (one team: 1; 20 teams: 5 by 4).
+		// In contact (the drill on, enemies known) the two leading ranks of teams come up level with him in a line
+		// across the way to the enemy, a man every 72 from 110 off him either side, and face it; the ranks behind
+		// keep their places, the reserve, watching the flanks and rear. Halted three seconds out of contact, every
+		// team goes to an arc round him, ring after ring, each team in a short line facing out, the 100 degrees
+		// ahead of him left open for him to walk out by; the ring breaks up when he has gone 128 from where he
+		// halted. (Before: one wedge of eight, a file, then arcs round his back for everyone else, a crowd with no
+		// front: the user's "what on ground formation should the marines take")
+		int t = k / 4, j = k % 4, teams = (n + 3) / 4;
+		int cols = clamp(int(ceil(sqrt(teams))), 1, 6);
+		int c = t % cols, row = t / cols;
+		double colOff = cols % 2 ? ((c + 1) / 2) * (c % 2 ? 1.0 : -1.0) : (c / 2 + 0.5) * (c % 2 ? 1.0 : -1.0);      // (0, +1, -1, +2 .. or +-0.5, +-1.5)
+		double tside = t % 2 ? -1 : 1;
+		vector2 fw = Actor.AngleToVector(heading, 1), lf = Actor.AngleToVector(heading + 90, 1);
+		if(drill != 0 && foes.Size() > 0 && row < 2)
 		{
-			// a big squad (more than the wedge and a short file): the rest stand in arcs round the back of the
-			// wedge, 68 units apart, ring after ring 72 out, facing out over the rear -- a compact group round him
-			// rather than a column trailing far behind (which had its tail running to and fro along his path)
-			int j = k - ARM * 2;
-			double r = 200, cnt = 1;
-			for(int g = 0; g < 40; g++)
+			vector2 ctr = (0, 0); int fc = 0;
+			for(int i = 0; i < foes.Size(); i++) if(foes[i]) { ctr += foes[i].pos.xy; fc++; }
+			if(fc > 0)
 			{
-				cnt = max(1, int(r * (220.0 / 57.2958) / 68));
-				if(j < cnt) break;
-				j -= int(cnt); r += 72;
+				double eb = atan2(ctr.y / fc - leader.pos.y, ctr.x / fc - leader.pos.x);
+				vector2 ef = Actor.AngleToVector(eb, 1), el = Actor.AngleToVector(eb + 90, 1);
+				int q = (c + row * cols) * 4 + j;                 // (his place along the line: out from the leader, a side each in turn)
+				spot = leader.pos.xy + el * ((q % 2 ? -1 : 1) * (110 + (q / 2) * 72.0)) - ef * 24;
+				face = eb;
+				if(!OpenGround(spot)) spot = TrailPoint(STANDOFF + 60 + q * 36);
+				return;
 			}
-			double a = ringHeading + 180 - 110 + 220.0 * (j + 0.5) / cnt;
-			spot = leader.pos.xy + Actor.AngleToVector(a, r) + lead * 10;
+		}
+		if(ringOn && drill == 0)
+		{
+			double r = STANDOFF + 150; int idx = t, cnt = 1;
+			for(int g = 0; g < 12; g++)
+			{
+				cnt = max(2, int(r * (260.0 / 57.2958) / 200));
+				if(idx < cnt) break;
+				idx -= cnt; r += 170;
+			}
+			double a = haltHead + 50 + 260.0 * (idx + 0.5) / cnt;
+			vector2 o = Actor.AngleToVector(a, 1), tg = (-o.y, o.x);
+			spot = haltAt + o * r + tg * ((j - 1.5) * 60);
 			face = a;
-			if(!Open(spot)) spot = TrailPoint(r + j * 40);          // in a wall: down his path, each man his own distance
+			if(!OpenGround(spot)) spot = TrailPoint(STANDOFF + 60 + k * 36);
 			return;
 		}
-		if(k < ARM * 2)
-		{
-			int r = k / 2 + 1;
-			double side = (k % 2 == 0) ? 1 : -1;        // left arm first, then right
-			back = r * INTERVAL * 0.72; lat = r * INTERVAL * 0.70 * side;
-			face = heading + 40 * side;
-		}
-		else
-		{
-			back = (ARM - 1 + (k - ARM * 2)) * INTERVAL * 0.72 + INTERVAL * 0.5; lat = 0;
-			face = heading;
-		}
-		if(last) face = heading + 180;
-		vector2 fw = Actor.AngleToVector(heading, 1), lf = Actor.AngleToVector(heading + 90, 1);
+		double back = STANDOFF + 80 + row * 200.0 + abs(colOff) * 80, lat = colOff * 260;
+		if(j == 1) { back += 70; lat += 70; face = heading + 35; }
+		else if(j == 2) { back += 70; lat -= 70; face = heading - 35; }
+		else if(j == 3) { back += 140; lat += 140 * tside; face = heading + 60 * tside; }
+		else face = heading;
+		if(colOff != 0 && j != 0) face = heading + (colOff > 0 ? 55 : -55);      // (a flank column's men watch its flank)
+		if(row == (teams - 1) / cols && j == 3 && n > 4) face = heading + 180;       // (the last rank's last men, the rear)
 		spot = leader.pos.xy - fw * back + lf * lat + lead * 10;             // keeping pace: where he'll be shortly
-		if(!Open(spot)) spot = TrailPoint(back + abs(lat) * 0.5);   // his slot is in a wall: on the path instead
+		if(!OpenGround(spot)) spot = TrailPoint(STANDOFF + 60 + k * 36);   // his slot is in a wall: on the path instead, each man his own distance down it
 	}
 }
 
@@ -1699,7 +2008,7 @@ class HCE_Breach : Thinker
 	{
 		if(squad.Size() == 0 || !pl || !pl.player) return false;
 		FLineTraceData d;
-		pl.LineTrace(pl.angle, 2048, pl.pitch, TRF_THRUACTORS, pl.player.viewheight, data: d);
+		HCES_EnemyBase.HCE_EyeTrace(pl, 2048, TRF_THRUACTORS, d);
 		Array<int> doorTags;
 		DoorTags(doorTags);
 		Line l = d.HitType == TRACE_HitWall && IsDoorLine(d.HitLine, doorTags) ? d.HitLine : null;
@@ -1904,6 +2213,100 @@ class HCE_Breach : Thinker
 	}
 }
 
+// the teleport fog without its sound (a Marine catching up to his player: HCE_TeleportTick)
+class HCE_SilentTeleportFog : TeleportFog
+{
+	override void PostBeginPlay() {}   // (TeleportFog's own sounds misc/teleport)
+}
+
+// (a class of its own: the enemy class's own hce_hulls and hce_formation hide those classes' names from a static of its own)
+class HCE_MountedOrders play
+{
+	// a way a man can walk from a to b over open ground: in the map all the way, no step of more than 24 between one
+	// 40 of it and the next (a cliff's foot, a ledge), headroom over it. Rolling ground is no bar to it, as it is to
+	// HCE_WayBlocked, which wants the whole way on the level of its start.
+	static bool Walkable(vector2 a, vector2 b)
+	{
+		vector2 d = b - a; double l = d.Length(); int n = max(1, int(l / 40));
+		Sector s0 = level.PointInSector(a); double zp = s0.floorplane.ZatPoint(a);
+		for(int i = 1; i <= n; i++)
+		{
+			vector2 q = a + d * (double(i) / n);
+			Sector sc = level.PointInSector(q); double zq = sc.floorplane.ZatPoint(q);
+			if(!level.IsPointInLevel((q, zq + 1)) || abs(zq - zp) > 24 || sc.ceilingplane.ZatPoint(q) - zq < 60) return false;
+			zp = zq;
+		}
+		return true;
+	}
+	// "take position" with vehicles in it (the player riding one, or Marines of the squad): the place pointed at is
+	// the vehicles', and the way to it: they go to it in column down the line from where they are, the first on the
+	// point and each after 420 behind, and those on foot stand off it in the escort's files (HCE_Formation.EscortSpot),
+	// down both sides of that line from abreast of the point back, the nearest file a hull's half-width and 150 out,
+	// faced outboard. Nobody on foot is given a place on the line, ahead of the point or behind it, so a vehicle has
+	// the whole of it to come and go at speed. All of them were packed in rings round the point, shoulder to shoulder,
+	// the vehicles sent to the same rings: the user's "marines aren't respecting the formation when given an order to
+	// take position. they really should be giving vehicles enough space to move at full speed". False with no vehicle
+	// in it, or HDE-Maps not there to tell their hulls: the rings then.
+	static bool TakePosition(Array<HCES_EnemyBase> squad, PlayerPawn pl, vector2 at, double z, double r)
+	{
+		let hulls = HCE_Hulls.Get();
+		if(!hulls || hulls.Count() == 0) return false;
+		int ph = hulls.Holding(pl.pos.xy, pl.pos.z);
+		Array<int> vh; Array<HCES_EnemyBase> foot, mounted; Array<int> mh;
+		if(ph >= 0) vh.Push(ph);
+		for(int i = 0; i < squad.Size(); i++)
+		{
+			let m = squad[i];
+			if(!m.hce_ride) { foot.Push(m); continue; }
+			int h = hulls.Holding(m.pos.xy, m.pos.z);
+			mounted.Push(m); mh.Push(h);
+			if(h >= 0 && vh.Find(h) == vh.Size()) vh.Push(h);
+		}
+		if(vh.Size() == 0) return false;
+		// (the line: from the player's vehicle, or the nearest of them, to the point)
+		int lead = vh[0];
+		if(ph < 0) for(int i = 1; i < vh.Size(); i++) if(((hulls.hx[vh[i]], hulls.hy[vh[i]]) - at).Length() < ((hulls.hx[lead], hulls.hy[lead]) - at).Length()) lead = vh[i];
+		vector2 fw = at - (hulls.hx[lead], hulls.hy[lead]); double fl = fw.Length();
+		fw = fl > 64 ? fw / fl : (hulls.hc[lead], hulls.hs[lead]);
+		vector2 lf = (-fw.y, fw.x); double hd = atan2(fw.y, fw.x);
+		// (the vehicles: the player's first, then the nearer the point the further up the column)
+		Array<int> col; if(ph >= 0) col.Push(ph);
+		while(col.Size() < vh.Size())
+		{
+			int best = -1;
+			for(int i = 0; i < vh.Size(); i++)
+			{
+				if(col.Find(vh[i]) != col.Size()) continue;
+				if(best < 0 || ((hulls.hx[vh[i]], hulls.hy[vh[i]]) - at).Length() < ((hulls.hx[best], hulls.hy[best]) - at).Length()) best = vh[i];
+			}
+			col.Push(best);
+		}
+		double wide = 0;
+		for(int i = 0; i < vh.Size(); i++) wide = max(wide, hulls.hw[vh[i]]);
+		for(int i = 0; i < mounted.Size(); i++)
+		{
+			int k = col.Find(mh[i]); if(k == col.Size()) k = 0;
+			mounted[i].HCE_HoldSpot(at - fw * (k * 420.0), hd, later: 1 + i);
+		}
+		// (those on foot: file by file out from the line, rank by rank back from the point, a side each in turn; each
+		// place in turn to the nearest still without one)
+		Array<HCES_EnemyBase> left; left.Copy(foot);
+		int files = clamp((foot.Size() + 19) / 20, 1, 5);
+		for(int j = 0; left.Size() > 0 && j < 1200; j++)
+		{
+			int side = j % 2 ? -1 : 1, q = j / 2, f2 = q % files, row = q / files;
+			vector2 p = at - fw * (row * 88.0 + (f2 % 2) * 44.0) + lf * side * (wide + r + 150 + f2 * 80.0);
+			double pz = HCES_EnemyBase.HCE_FloorAt(p.x, p.y, z + 64);
+			if(!level.IsPointInLevel((p, pz + 1)) || !HCES_EnemyBase.HCE_SpotFits(p, r, pz) || !Walkable(at - fw * (row * 88.0 + (f2 % 2) * 44.0), p)) continue;      // (and a way to it a man can walk from the line abreast of it)
+			int best = 0;
+			for(int i = 1; i < left.Size(); i++) if((left[i].pos.xy - p).Length() < (left[best].pos.xy - p).Length()) best = i;
+			left[best].HCE_HoldSpot(p, hd + side * 90, later: 1 + mounted.Size() + (foot.Size() - left.Size()));
+			left.Delete(best);
+		}
+		return true;
+	}
+}
+
 struct HCES_LastDamageInfo
 {
 	bool processing; // If true, needs to be set to false before updated again.
@@ -1995,8 +2398,22 @@ class HCES_EnemyBase : Actor abstract
 	// Per-tic housekeeping that runs in every state: applies a pending HCEVARS variant and weapon preset, hides blood
 	// while shields are up, pins leatherneck spawns to their anchor, ticks stuck grenades and shoves, spawns the friendly
 	// radar blip, and (HCE off) applies HDE's moveFriction. The radar blip is checked every 16 tics (level.maptime & 15).
+	// (HDE-Maps' performance log, hdemp_perfhud 2: a body whose tic takes over 6 ms is written to it, with what it was
+	// about, so a hitch in the log names its cause. The setting is looked up once in 64 tics)
+	int hce_perfMode;
 	override void Tick()
 	{
+		if(!((level.maptime + hce_perfSeed) & 63)) { let cv = CVar.FindCVar("hdemp_perfhud"); hce_perfMode = cv ? cv.GetInt() : 0; }
+		if(hce_perfMode < 2) { HCE_TickBody(); return; }
+		double t0 = MSTimeF(); int st = hce_perfStage; hce_perfStage = 0;
+		HCE_TickBody();
+		double dt = MSTimeF() - t0;
+		if(dt > 6) Console.Printf("HCE SLOW %s %.1f ms%s%s%s stage %d order %d%s", GetClassName(), dt, bFRIENDLY ? " friendly" : "", target ? " target" : "", hce_ride ? " riding" : "", hce_perfStage, hce_squadOrder, health <= 0 ? " dead" : "");
+	}
+	int hce_perfSeed, hce_perfStage;
+	void HCE_TickBody()
+	{
+		if(hce_planAt && level.maptime >= hce_planAt) { hce_planAt = 0; if(health > 0 && hce_squadOrder == HCE_ORDER_HOLD) { hce_pathX.Clear(); hce_pathY.Clear(); HCE_PlanPath(pos.xy, hce_holdPos.xy); } }      // (HCE_HoldSpot's turn)
 		super.Tick();
 		if(hce_derezSlot > 0 && !isFrozen()) { HCE_DerezTick(); if(bDestroyed) return; }
 		// the shield flare (a Jackal's: its shield field) keeps up with the body: placed, turned and sized as the body is now,
@@ -2040,6 +2457,7 @@ class HCES_EnemyBase : Actor abstract
 		if(!hce_enabled) vel.xy *= moveFriction;
 		else if(health > 0 && !bHCE_Flying && !bNOGRAVITY && !isFrozen()) HCE_SlideOffTick();
 		if(hce_enabled && health > 0 && hce_shove != (0, 0) && !isFrozen()) HCE_ShoveTick();
+		if(hce_enabled && bFRIENDLY && health > 0 && !hce_ride && !bHCE_Flying && !isFrozen()) HCE_MakeWayTick();
 
 		// Only use this when Chase3D is being used.
 		if(!keepChaseAngle)
@@ -2095,12 +2513,50 @@ class HCES_EnemyBase : Actor abstract
 	// a shotgun shove: the body pushed back over a few tics (its own movement zeroes its velocity every step, so the
 	// push is a slide of its own), easing off
 	vector2 hce_shove;
+	// A player walking into a friend moves him out of the way, as the Chief shoulders Marines aside in Halo 3 by walking
+	// at them (the user's "give chief the ability to shove marines out of the way by simply walking at them"): one he
+	// is walking at, within a step of touching, is slid off to the side he is nearer and a little on ahead, at about
+	// the player's own speed, whatever he is doing, and steps on that way of himself for a moment after. One he is
+	// pushed against, a friend too, is passed the push, so a crowd opens. Never off a ledge (the move is a walked one).
+	// To change how hard, edit the 0.9; how near it starts, the 20.
+	void HCE_MakeWayTick()
+	{
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			if(!playeringame[i]) continue;
+			let p = players[i].mo;
+			if(!p || p.health <= 0 || p.pos.z > pos.z + height || p.pos.z + p.height < pos.z) continue;
+			vector2 d = pos.xy - p.pos.xy; double dist = d.Length(), sp = p.vel.xy.Length();
+			if(sp < 1.5 || dist > radius + p.radius + 20 || dist < 0.1) continue;
+			vector2 pu = p.vel.xy / sp;
+			if((pu dot d) < dist * 0.45) continue;                     // (not walking at him)
+			vector2 sd = (-pu.y, pu.x); double cr = sd dot d;
+			if(abs(cr) < 2) cr = (GetAge() + i) & 1 ? 1 : -1;      // (dead ahead of him: either side, his own one)
+			if(cr < 0) sd = -sd;
+			vector2 way = (sd * 0.85 + pu * 0.5).Unit(); double s = clamp(sp * 0.9, 3, 9);
+			if(!TryMove(pos.xy + way * s, 0))
+			{
+				let b = HCES_EnemyBase(BlockingMobj);
+				if(b && b != self && b.bFRIENDLY && b.health > 0 && !b.hce_ride) b.hce_shove = way * s;      // (the push passed on)
+				if(!TryMove(pos.xy + sd * s, 0)) TryMove(pos.xy + pu * s, 0);
+			}
+			if(hce_nadeRunTics <= 0 && hce_animLock <= 0 && hce_diveTics <= 0) { hce_nadeRunAngle = atan2(way.y, way.x); hce_nadeRunTics = 8; }
+			return;
+		}
+	}
 	// Slides the body along hce_shove each tic until it fades below 0.2 units or hits something.
 	// To change how fast a shove dies off, edit the 0.72 decay; the push itself is set in DamageMobJ (HCES_ShotgunPellet).
 	void HCE_ShoveTick()
 	{
 		if(hce_shove.Length() < 0.2) { hce_shove = (0, 0); return; }
-		if(!TryMove(pos.xy + hce_shove, 0)) { hce_shove = (0, 0); return; }
+		if(!TryMove(pos.xy + hce_shove, 0))
+		{
+			// (a friend pushed against a friend passes it on, a little less of it: a crowd the player walks into opens
+			// all the way through, not only its first rank)
+			let b = HCES_EnemyBase(BlockingMobj);
+			if(bFRIENDLY && b && b != self && b.bFRIENDLY && b.health > 0 && !b.hce_ride && b.hce_shove == (0, 0) && hce_shove.Length() > 2) b.hce_shove = hce_shove * 0.85;
+			hce_shove = (0, 0); return;
+		}
 		hce_shove *= 0.72;
 	}
 
@@ -2229,7 +2685,7 @@ class HCES_EnemyBase : Actor abstract
 		if(hce_enabled) hce_lastMod = mod;      // read by HCE_Die, which runs inside the call below
 		if(hce_enabled) { hce_lastInf = inflictor ? inflictor.GetClassName() : ''; hce_lastWpn = (source && source.player && source.player.ReadyWeapon) ? source.player.ReadyWeapon.GetClassName() : ''; }
 		if(hce_enabled) hce_shotgunHit = mod != 'Melee' && HCE_IsShotgun(inflictor, source);   // (so is this)
-		if(hce_enabled && source && source != self) hce_lastHurter = source;     // HCE_SquadDeath: who killed a Marine
+		if(hce_enabled && source && source != self) hce_lastHurter = source;
 		if(hce_enabled && inflictor && inflictor != source && !HCE_IsBurn(mod) && mod != 'Melee' && mod != 'Explosive')
 		{
 			String icn = inflictor.GetClassName();
@@ -2338,8 +2794,16 @@ class HCES_EnemyBase : Actor abstract
 	// Fires proj from the barrel's tip (HCE_Muzzle) in the aim direction. The muzzle offset is in body space (unpitched
 	// unless flying), so it is turned into aim space first and Fire3DProjectile's own turn puts it back.
 	// Returns the projectile.
+	vector3 hce_fireFrom; bool hce_fireFromSet;       // (a muzzle given from outside: a Marine riding in one of HDE-Maps' seats)
 	Actor HCE_FireMuzzle(class<Actor> proj, double angleOffset = 0, double pitchOffset = 0)
 	{
+		if(hce_fireFromSet)
+		{
+			let s = Spawn(proj, hce_fireFrom, ALLOW_REPLACE); if(!s) return null;
+			s.target = self; s.angle = angle + angleOffset; s.pitch = pitch + pitchOffset;
+			s.Vel3DFromAngle(s.Speed, s.angle, s.pitch);
+			return s;
+		}
 		vector3 g = HCE_Muzzle();
 		Quat aim = Quat.FromAngles(angle + angleOffset, pitch + pitchOffset, roll);
 		Quat body = Quat.FromAngles(angle, bHCE_Flying ? pitch : 0., roll);
@@ -2690,6 +3154,10 @@ class HCES_EnemyBase : Actor abstract
 	void HCE_Play(int kind, bool loop = true, bool restart = false, int blend = 4, bool force = false)
 	{
 		if(!bDECOUPLEDANIMATIONS) return;
+		// (sat in a seat that has its animation, HDE-Maps' vehicles': the seat's is the only one. A shot's fire animation,
+		// a flinch, an alert, played over it stood him up out of his seat for as long as it blended, the user's "he
+		// jitters")
+		if(hce_ride == 1 && hce_rideWant != 'None' && health > 0) return;
 		// the low-ready walk below the low walk speed; once in it, it holds up to a third over (a follower's speed
 		// hovers round the line, and he flipped between the two walks)
 		double lowTop = hce_lowWalkSpeed * (hce_curAnimKind == HCE_A_LOW_MOVE ? 1.35 : 1.05);
@@ -3231,7 +3699,20 @@ class HCES_EnemyBase : Actor abstract
 			double rel = abs(DeltaAngle(angle, AngleTo(other)));
 			if(rel > fov * 0.5) return false;
 		}
-		return CheckSight(other, SF_IGNOREVISIBILITY | SF_IGNOREWATERBOUNDARY);
+		return CheckSight(other, SF_IGNOREVISIBILITY | SF_IGNOREWATERBOUNDARY) && HCE_BodyInSight(other);
+	}
+	// The engine's sight is any part of the other one from the eyes: the top few units of a player standing back from
+	// the lip of a platform were enough, and a Hunter below put a fuel rod on him over the edge, where he couldn't
+	// see it (the user's "hunters seem like they can see through walls when arching their shots"). Seeing someone
+	// takes his body now: a line from the eyes to his middle that no wall, floor or ceiling cuts.
+	bool HCE_BodyInSight(Actor o)
+	{
+		double ez = height * 0.75;
+		vector3 d = level.Vec3Diff(pos + (0, 0, ez), o.pos + (0, 0, o.height * 0.55));
+		double l = d.Length(); if(l < 8) return true;
+		FLineTraceData lt;
+		LineTrace(VectorAngle(d.x, d.y), l, -asin(clamp(d.z / l, -1., 1.)), TRF_THRUACTORS, ez, data: lt);
+		return lt.HitType == TRACE_HitNone || lt.Distance >= l - 4;
 	}
 
 	// periodic target selection (players, marines, rival factions)
@@ -3249,6 +3730,7 @@ class HCES_EnemyBase : Actor abstract
 		let e = HCES_EnemyBase(o);
 		int b;
 		if(e && HCE_WeaponKindOf(e.hce_dropWeapon, b) == HCE_WK_HEAVY) w *= 0.7;
+		if(HCE_ExplosiveWeapon() && HCE_Rides(o)) w *= 0.5;      // (an explosive gun: a vehicle first)
 		let sh = e ? HCES_ShieldProcessor(e.FindInventory("HCES_ShieldProcessor", true)) : null;
 		if(o.bISMONSTER && o.health < o.SpawnHealth() * 0.35 && (!sh || sh.shields <= 0)) w *= 0.8;
 		if(bFRIENDLY && hce_team == HCE_TEAM_HUMAN && o.bISMONSTER && o.target && o.target.player)
@@ -3339,6 +3821,7 @@ class HCES_EnemyBase : Actor abstract
 		if(health <= 0 && hce_corpseInit) { SetStateLabel('Dead'); return; }
 		if(hce_burnDying) { HCE_BurnPanicTick(); return; }
 		if(hce_flailTics > 0 && health > 0) { HCE_FlailTick(); return; }
+		if(hce_ride && HCE_RideTick()) return;
 		if(HCE_DummyTick()) return;
 		if(hce_bleedOut > 0 && HCE_BleedOutTick()) return;
 		if(hce_animLock > 0) { hce_animLock--; HCE_LockedTick(); return; }
@@ -3352,6 +3835,7 @@ class HCES_EnemyBase : Actor abstract
 		if(HCE_IdleReload()) return;
 		if(hce_scavOff == 0) hce_scavOff = random(1, 35);
 		if((level.maptime + hce_scavOff) % 35 == 0) { HCE_ScavengeScan(); if(hce_scavItem) { SetStateLabel("See"); return; } }
+		if((level.maptime + hce_scavOff) % 20 == 3) { HCE_BodyScan(); if(level.maptime < hce_invUntil) return; }   // (a body found: off to look)
 		if(++hce_scanTimer < 8) return;
 		hce_scanTimer = 0;
 		HCE_ScanTargets();
@@ -3389,6 +3873,7 @@ class HCES_EnemyBase : Actor abstract
 		if(health <= 0 && hce_corpseInit) { SetStateLabel('Dead'); return; }
 		if(hce_burnDying) { HCE_BurnPanicTick(); return; }
 		if(hce_flailTics > 0 && health > 0) { HCE_FlailTick(); return; }
+		if(hce_ride && HCE_RideTick()) return;
 		if(HCE_DummyTick()) return;
 		if(hce_bleedOut > 0 && HCE_BleedOutTick()) return;
 		if(health > 0) HCE_StepTick();
@@ -3415,12 +3900,15 @@ class HCES_EnemyBase : Actor abstract
 		if(hce_jumpState > 0) { HCE_JumpTick(); return; }
 		if(hce_action != HCE_ACT_KAMIKAZE && HCE_GrenadeCheck()) return;
 		if(hce_action != HCE_ACT_KAMIKAZE && HCE_BarrelDanger()) return;
+		HCE_HullOut();
 		if(hce_nadeRunTics > 0) { HCE_NadeRunTick(); return; }
+		if(hce_stuckAwayUntil > level.maptime && HCE_StuckAwayTick()) return;
 		if(!hce_bondLooked) HCE_BondLink();
 		if(hce_button && HCE_ButtonTick()) return;
 		if(hce_wantReload && hce_shotsLeft <= 0 && HCE_ReloadOrderTick()) return;
 		if(hce_liftSec && HCE_LiftTick()) return;
 		if(hce_medicFor && HCE_MedicTick()) return;
+		if(hce_weldFor && HCE_WeldTick()) return;
 		if(HCE_PlayerLaneTick()) return;
 		if(hce_scavItem && HCE_ScavengeTick()) return;
 		if(hce_scavOff == 0) hce_scavOff = random(1, 35);
@@ -3444,6 +3932,7 @@ class HCES_EnemyBase : Actor abstract
 		{
 			hce_cvState = 0; hce_srPhase = 0; hce_pcMoving = false; hce_lgTics = 0;
 			if(HCE_CorpseShootTick()) return;
+			if((level.maptime + hce_scavOff) % 20 == 3) HCE_BodyScan();
 			if(HCE_InvestigateTick()) return;
 			if(HCE_ReturnTick()) return;
 			if(hce_kamiNades.Size() > 0) HCE_KamikazeBoom(false);   // lost the target mid-run: the grenades go off where it stands
@@ -3659,7 +4148,7 @@ class HCES_EnemyBase : Actor abstract
 			else { HCE_Hold(); if(random(0, 200) == 0) HCE_Say('KeepWatch', 0.5, 35 * 10); }
 			return;
 		}
-		if(!hce_canSee && hce_cvState == 0 && level.maptime - hce_lastSeen > 25)
+		if(!hce_canSee && hce_cvState == 0 && level.maptime - hce_lastSeen > 25 && !(hce_shotsLeft > 0 && HCE_BlindFire()))
 		{
 			if(HCE_TryFlush()) return;
 			// a squad member stays with its leader instead of hunting on its own
@@ -3677,14 +4166,19 @@ class HCES_EnemyBase : Actor abstract
 		hce_pursuing = false;
 		HCE_BarrelScan();
 
-		if(HCE_TryLunge(d)) return;
-		if(HCE_InMeleeRange(d) && HCE_TryMelee()) return;
+		bool keepOff = HCE_KeepOff(target) > 0;      // (an Engineer: never into its burst's reach, fists included)
+		if(!keepOff && HCE_TryLunge(d)) return;
+		if(!keepOff && HCE_InMeleeRange(d) && HCE_TryMelee()) return;
 		if(bHCE_Leaps && HCE_TryLeap(d)) return;
 		if(bHCE_Jetpack && HCE_TryJet(d)) return;
 
 		double toT = AngleTo(target);
-		if(d > hce_rangeMax) { moveA = HCE_NavSteer(target.pos) ? hce_navAng : toT; spd = hce_runSpeed; }   // (round what's between, the map's graph)
-		else if(d < hce_rangeMin * 0.5 && hce_rangeMin > 0)
+		double reach = HCE_ShortReach();      // (a short-ranged gun: in to where it reaches)
+		// (a target in a vehicle gone slow or still, within 640: an Elite or a Brute runs in to board it, HDE-Maps
+		// throwing its driver out once it reaches his seat: the user's "Enemies never board your vehicle")
+		bool board = HCE_Boards() && d < 640 && HCE_TargetRides() && target.vel.xy.Length() < 5;
+		if(board || (d > hce_rangeMax && !(keepOff && d < ENGINEER_OFF + 80)) || (reach > 0 && d > reach * 0.85 && !(keepOff && d < ENGINEER_OFF + 80))) { moveA = HCE_NavSteer(target.pos) ? hce_navAng : toT; spd = hce_runSpeed; }   // (round what's between, the map's graph)
+		else if((d < hce_rangeMin * 0.5 && hce_rangeMin > 0) || d < max(HCE_MinRange(), HCE_KeepOff(target)))
 		{
 			// too close: give ground diagonally, only where there is room behind
 			moveA = toT + 180 + 45 * (hce_strafeDir != 0 ? hce_strafeDir : 1);
@@ -3774,6 +4268,15 @@ class HCES_EnemyBase : Actor abstract
 			A_SetAngle(angle + clamp(DeltaAngle(angle, hce_moveAngle), -hce_turnRate, hce_turnRate), SPF_INTERPOLATE);
 			HCE_PickMoveAnim();
 			if(level.maptime - hce_lastSeen > 35 * 20 && !HCE_Hunting()) target = null;
+			return;
+		}
+		// (Doom's chase going nowhere a second (boxed in, nothing on the graph near): a step round it the way it would
+		// go, else a look for a view; it stood in place in its alert pose the rest of the fight)
+		if(hce_inPlaceTics > 35) { hce_inPlaceTics = 0; hce_chaseOffUntil = level.maptime + 35 * 2; }
+		if(level.maptime < hce_chaseOffUntil)
+		{
+			if(HCE_Move(HCE_PickHeading(toward, toward), hce_runSpeed)) { A_SetAngle(angle + clamp(DeltaAngle(angle, hce_moveAngle), -hce_turnRate, hce_turnRate), SPF_INTERPOLATE); HCE_PickMoveAnim(); }
+			else HCE_Hold();
 			return;
 		}
 		double sp = speed;
@@ -3878,6 +4381,7 @@ class HCES_EnemyBase : Actor abstract
 	// every squad that heard the fight converged at once, three encounters' worth of enemies in one room.
 	// ------------------------------------------------------------------
 	bool hce_pursuing;
+	int hce_chaseOffUntil;              // (Doom's chase boxed in: its own steps round till then)
 	int  hce_pursueCheck;
 
 	// Pursuit cap: true if this unit may chase an unseen target. Once a second it counts same-team pursuers of the
@@ -3892,6 +4396,9 @@ class HCES_EnemyBase : Actor abstract
 	bool HCE_MayPursue()
 	{
 		if(hce_pursuing) return true;
+		// (hunting, far off: on its way regardless; held back by the cap at the far end of the map, it stood there out of
+		// the fight for good, hunting never giving the player up)
+		if(HCE_Hunting() && Distance2D(target) > 1536) return true;
 		if(level.maptime < hce_pursueCheck) return false;
 		hce_pursueCheck = level.maptime + 35;
 		int cap = int(HCE_CVarF('hce_maxpursuers', 4));
@@ -4542,6 +5049,32 @@ class HCES_EnemyBase : Actor abstract
 		if(InStateSequence(CurState, ResolveState("Spawn"))) SetStateLabel("See");
 	}
 
+	// A body found (the user's "Bodies go unnoticed"): an idle Covenant unit that sees, ahead of it within 900, an
+	// ally's body nobody has found yet calls it (ManDown) and goes over warily to look (HCE_Investigate), and so do
+	// the idle ones within 600 of it. Each body is found once (hce_bodyFound). Every 20 tics.
+	int hce_bodyFound;
+	void HCE_BodyScan()
+	{
+		if(!HCE_Searches() || level.maptime < hce_invUntil) return;
+		let it = BlockThingsIterator.Create(self, 900);
+		while(it.Next())
+		{
+			let e = HCES_EnemyBase(it.thing);
+			if(!e || e == self || e.health > 0 || e.hce_bodyFound || e.hce_team != hce_team || e.bFRIENDLY) continue;
+			if(Distance3D(e) > 900 || abs(DeltaAngle(angle, AngleTo(e))) > 70 || !CheckSight(e, SF_IGNOREVISIBILITY)) continue;
+			e.hce_bodyFound = level.maptime;
+			HCE_Say('ManDown', 1.0, 35 * 4);
+			HCE_Investigate(e.pos, e);
+			let near = BlockThingsIterator.Create(self, 600);
+			while(near.Next())
+			{
+				let o = HCES_EnemyBase(near.thing);
+				if(o && o != self && o.health > 0 && !o.target && o.hce_team == hce_team && !o.bFRIENDLY && Distance3D(o) < 600) o.HCE_Investigate(e.pos, e);
+			}
+			return;
+		}
+	}
+
 	// Carries out HCE_Investigate: a Marine only turns toward the spot (returns false); a Covenant unit walks to within
 	// 128 units, looks about for 2-4 s, then heads home. Returns true while it owns the unit's movement.
 	bool HCE_InvestigateTick()
@@ -4613,6 +5146,7 @@ class HCES_EnemyBase : Actor abstract
 		{
 			if(hce_pcEvery == 0) hce_pcEvery = random(3, 6);
 			if(hce_pcShots < hce_pcEvery && !(hce_recentDamageTics > 0 && random(0, 40) == 0)) return false;
+			if(hce_shotsLeft > 0 && hce_projectile == 'HCE_H2BeamShot') return false;      // (not in the middle of a beam)
 			hce_pcShots = 0; hce_pcEvery = random(3, 6);
 			if(!HCE_FindPerch()) return false;
 			hce_pcMoving = true; hce_pcArrive = level.maptime + 35 * 6;
@@ -5141,6 +5675,12 @@ class HCES_EnemyBase : Actor abstract
 		if(bf && (bf.vel.xy.Length() > 0.5 || (bfe && bfe.hce_moveSpeed > 0.5 && bfe.hce_waitTics <= 0)))
 		{
 			hce_moveSpeed = spd * 0.6;
+			// (counted only against one coming the other way: two walking into each other each thought the other was
+			// walking on, and both stood forever. Counted behind one going his own way too, everyone in a column
+			// stepped aside round the one ahead every second and a half: the user's "marines are jittering randomly
+			// as they walk")
+			double hisWay = bf.vel.xy.Length() > 0.5 ? VectorAngle(bf.vel.x, bf.vel.y) : (bfe ? bfe.hce_moveAngle : bf.angle);
+			if(abs(DeltaAngle(hisWay, AngleTo(bf))) > 110) hce_waitedTics++;
 			HCE_Brake();
 			return false;
 		}
@@ -5162,6 +5702,7 @@ class HCES_EnemyBase : Actor abstract
 		}
 		if(HCE_HazardAt(np)) return false;                                  // lava, slime, a crusher
 		if(HCE_DangerStep(np)) return false;                                // where its friends have been dying
+		if(HCE_HullStep(np)) return false;                                  // into a vehicle's hull (HCE_Hulls)
 		if(!TryMove(np, 0))
 		{
 			// already standing over a drop (a lift has carried him up with a foot over its edge): a step that keeps
@@ -5171,6 +5712,49 @@ class HCES_EnemyBase : Actor abstract
 		vel.xy = (0, 0);
 		return true;
 	}
+
+	// A vehicle's hull (HCE_Hulls): a step into one, or deeper into one it is in, is refused like a wall, and the
+	// steering fans out round it; a step out of one is a step. Not for a flyer, one riding, or one on its way to a
+	// seat of the vehicle (HDE-Maps' HDEMP_MarineBoarding)
+	HCE_Hulls hce_hulls;
+	bool HCE_HullWalker()
+	{
+		if(bNOGRAVITY || bFLOAT || bTHRUACTORS || hce_ride) return false;
+		if(!hce_hulls) hce_hulls = HCE_Hulls.Get();
+		return hce_hulls.Count() > 0 && !HCES_Math.Has(self, 'HDEMP_MarineBoarding');
+	}
+	bool HCE_HullStep(vector2 np)
+	{
+		if(!HCE_HullWalker()) return false;
+		double dn, dw; vector2 o;
+		[dn, o] = hce_hulls.Depth(np, radius, pos.z, height, 8);
+		if(dn <= 0) return false;
+		[dw, o] = hce_hulls.Depth(pos.xy, radius, pos.z, height, 8);
+		return dn >= dw;
+	}
+	// in one (a vehicle has come to a stop over him, or been set down on him): out of it by the shortest way, at a run
+	void HCE_HullOut()
+	{
+		if(!HCE_HullWalker()) return;
+		bool running = hce_nadeRunTics > 0, onTop = pos.z > floorz + 16;
+		if(running && !onTop) return;
+		double d; vector2 o;
+		[d, o] = hce_hulls.Depth(pos.xy, radius, pos.z, height, onTop ? 64 : 0);      // (on top: its solid box is wider than its hull)
+		if(d <= 0) { if(!running) hce_hullTics = 0; return; }
+		if(!running) { hce_nadeRunAngle = atan2(o.y, o.x); hce_nadeRunTics = 8; }
+		// (in its solid box as well, where no step of his is let go anywhere: after a moment, straight out through it,
+		// as one stood in a friend steps out of him)
+		// One stood on top of it (it drove in under him, or he dropped onto it) walks off its nearest edge at once,
+		// whatever the drop: no order of his is carried out from up there, and it can't move off without throwing him
+		if(onTop || ++hce_hullTics > 12)
+		{
+			vector2 np = pos.xy + o * hce_runSpeed;
+			bool thru = bTHRUACTORS; bTHRUACTORS = true;
+			if(!HCE_HazardAt(np)) TryMove(np, onTop);
+			bTHRUACTORS = thru;
+		}
+	}
+	int hce_hullTics;
 
 	// Hazards. A step that would put a walker into a damaging floor it isn't already in (lava, slime, nukage: the
 	// sector's damageamount), or under a crusher on its way down (or one with no room left under it), is refused
@@ -5424,47 +6008,64 @@ class HCES_EnemyBase : Actor abstract
 		return true;
 	}
 
-	// Halo 2's Rangers (bHCE_Jetpack): now and then in a fight, with the enemy in sight, a Ranger fires its jump pack
-	// and lifts onto higher ground near by (a ledge, a crate, a balcony with room to stand) or, with none, hops
-	// aside to a fresh spot at fighting range; it burns on the way up and drifts down on the pack, firing
-	// (HCE_JumpTick). Spots are tried at random around it: open floor that isn't a damaging one, with headroom,
-	// no wall in the way at the height of the hop and not too close to the enemy.
-	int hce_jetCool, hce_jetBurn;
-	// A Ranger's jump-pack hop: a 3% roll a tic with the enemy in sight, then 80-160 tics of cooldown. Picks the best of 14
-	// random spots 96-320 off (higher ground scores best, never within 160 of the enemy) and launches. True: airborne.
-	// To change the chance, edit the 0.03 roll; the cooldown, random(80, 160); the spot limits, the loop's checks.
+	// Halo 2's Rangers and the jump-pack Brutes (bHCE_Jetpack): in a fight they fly. A jump is a real one, 110 to 190
+	// units up where the sky or the roof lets it and 200 to 640 along, over what stands lower than its arc (the user's
+	// "the jetpack elites and jetpack brutes don't seem to possess any sort of jumping or flying behavior": they hopped,
+	// 40 units up and a few steps along every five seconds or so, which on open ground read as nothing):
+	//  - onto higher ground near by (a ledge, a crate, a balcony with room to stand), or aside to a fresh spot;
+	//  - in on an enemy out of reach or out of sight (toward him: the nearer spots score);
+	//  - out from under fire: hurt since its last look, it is off at once, half the time;
+	//  - an Elite hangs at the top on its pack for a second or two, firing, and comes down slowly, firing still;
+	//    a Brute comes straight down fast and near its enemy, as Halo 3's do, to get at him.
+	// Spots are tried at random around it: open floor that isn't a damaging one, with headroom, no wall in the way at
+	// the height of the arc, and not on top of the enemy.
+	int hce_jetCool, hce_jetBurn, hce_jetHover, hce_jetHp; double hce_jetFall;
+	// A jump: a 3% roll a tic (6% with the enemy out of reach or sight; one roll of 50% when just hurt), then 70-130
+	// tics of cooldown (a Brute 60-110). Picks the best of 16 random spots and launches. True: airborne.
+	// To change the chance, edit the rolls; the cooldown, the random(); the spot limits, the loop's checks.
 	virtual bool HCE_TryJet(double dist)
 	{
-		if(!target || !hce_canSee || hce_jetCool > level.maptime) return false;
+		if(!target || hce_jetCool > level.maptime) return false;
 		if(pos.z > floorz + 1 || hce_animLock > 0 || waterlevel >= 2 || hce_jumpState > 0) return false;
-		if(frandom[HCEJet](0, 1) > 0.03) return false;
-		hce_jetCool = level.maptime + random[HCEJet](80, 160);
-		vector2 best = pos.xy; double bestScore = -1, bestRise = 0, bestR = 0, bestA = 0;
-		for(int i = 0; i < 14; i++)
+		bool hurt = hce_jetHp > 0 && health < hce_jetHp; hce_jetHp = health;
+		bool far = !hce_canSee || dist > max(hce_rangeMax, 256);
+		if(!(hurt && frandom[HCEJet](0, 1) < 0.5) && frandom[HCEJet](0, 1) > (far ? 0.06 : 0.03)) return false;
+		String cn = GetClassName(); bool brute = cn.IndexOf("Brute") >= 0;
+		hce_jetCool = level.maptime + (brute ? random[HCEJet](60, 110) : random[HCEJet](70, 130));
+		vector2 best = pos.xy; double bestScore = -1, bestRise = 0, bestR = 0, bestA = 0, bestLift = 0;
+		double near = brute ? 96 : 160;
+		for(int i = 0; i < 16; i++)
 		{
-			double a = frandom[HCEJet](0, 360), r = frandom[HCEJet](96, 320);
+			double a = frandom[HCEJet](0, 360), r = frandom[HCEJet](200, 640);
+			// (in on him, or onto him for a Brute: half the tries are toward him)
+			if((far || brute) && (i & 1)) a = AngleTo(target) + frandom[HCEJet](-35, 35);
 			vector2 p = pos.xy + AngleToVector(a, r);
 			let sec = level.PointInSector(p);
 			if(!sec || sec.damageamount > 0) continue;
-			double fz = HCE_FloorAt(p.x, p.y, pos.z + 192), cz = HCE_CeilAt(p.x, p.y, fz, height + 8);
+			double fz = HCE_FloorAt(p.x, p.y, pos.z + 256), cz = HCE_CeilAt(p.x, p.y, fz, height + 8);
 			double rise = fz - pos.z;
-			if(rise > 192 || rise < -48 || cz - fz < height + 8) continue;
-			double apex = max(rise, 0) + 40;
-			if(ceilingz - pos.z < apex + height) continue;
+			if(rise > 256 || rise < -96 || cz - fz < height + 8) continue;
+			double room = min(ceilingz, cz) - pos.z - height - 16 - max(rise, 0);
+			if(room < 40) continue;
+			double lift = min(room, frandom[HCEJet](110, 190));
 			FLineTraceData tr;
-			if(LineTrace(a, r + radius, 0, TRF_THRUACTORS | TRF_THRUHITSCAN, max(rise, 0) + height * 0.9, data: tr)) continue;
-			if(LineTrace(a, r + radius, 0, TRF_THRUACTORS | TRF_THRUHITSCAN, max(rise, 0) + 4, data: tr)) continue;
+			if(LineTrace(a, r + radius, 0, TRF_THRUACTORS | TRF_THRUHITSCAN, max(rise, 0) + lift * 0.75 + height * 0.9, data: tr)) continue;
+			if(LineTrace(a, r + radius, 0, TRF_THRUACTORS | TRF_THRUHITSCAN, max(rise, 0) + lift * 0.75, data: tr)) continue;
 			double td = (target.pos.xy - p).Length();
-			if(td < 160 || td > max(hce_rangeMax, 256) * 1.3) continue;
+			if(td < near || (!far && td > max(hce_rangeMax, 256) * 1.3)) continue;
 			double score = (rise > 24 ? 100 + rise : 0) + frandom[HCEJet](0, 60);
-			if(score > bestScore) { bestScore = score; best = p; bestRise = rise; bestR = r; bestA = a; }
+			if(far || brute) score += (dist - td) * (brute ? 0.5 : 0.35);      // (closing on him)
+			if(hurt && !brute) score += min(r, 400) * 0.2;                    // (well away from where it was hit)
+			if(score > bestScore) { bestScore = score; best = p; bestRise = rise; bestR = r; bestA = a; bestLift = lift; }
 		}
 		if(bestScore < 0) return false;
 		double g = max(0.1, GetGravity());
-		double apex = max(bestRise, 0) + 40;
+		double apex = max(bestRise, 0) + bestLift;
 		double vz = sqrt(2 * g * apex);
-		double t = vz / g + (apex - bestRise) / 2.5 + 4;          // up, then down on the pack at about 2.5 a tic
-		hce_jumpVel = AngleToVector(bestA, clamp(bestR / t, 2, 14));
+		hce_jetFall = brute ? 7.0 : 3.5;
+		hce_jetHover = brute ? 0 : random[HCEJet](25, 60);
+		double t = vz / g + (apex - bestRise) / hce_jetFall + hce_jetHover * 0.5 + 4;      // up, then down on the pack
+		hce_jumpVel = AngleToVector(bestA, clamp(bestR / t, 2, 16));
 		vel = (hce_jumpVel, vz);
 		hce_jumpState = 1; hce_jumpTics = 0; hce_jumpCooldown = level.maptime + 20;
 		hce_jetBurn = int(vz / g) + 6;
@@ -5527,17 +6128,21 @@ class HCES_EnemyBase : Actor abstract
 		hce_jumpTics++;
 		if(bHCE_Jetpack && hce_jetBurn > 0)
 		{
-			// burning: the climb, then a slow drift down on the pack, driven on toward the spot all the way
-			if(vel.z < 0) vel.z = max(vel.z, -2.5);
+			// burning: the climb; at its top an Elite hangs on the pack a while (hce_jetHover), drifting on at half its
+			// pace; then down on the pack (hce_jetFall a tic: an Elite slowly, a Brute fast), driven on toward the spot
+			double fall = hce_jetFall > 0 ? hce_jetFall : 2.5;
+			bool hang = vel.z <= 0 && hce_jetHover > 0 && pos.z > floorz + 24;
+			if(hang) { hce_jetHover--; vel.z = sin(level.maptime * 12) * 0.3 + GetGravity(); }      // (the engine takes its gravity off again)
+			else if(vel.z < 0) vel.z = max(vel.z, -fall);
 			HCE_JetExhaust();
-			if(vel.z <= 0 && pos.z > floorz + 1) vel.xy = hce_jumpVel;
+			if(vel.z <= 0.5 && pos.z > floorz + 1) vel.xy = hang ? hce_jumpVel * 0.5 : hce_jumpVel;
 			if(pos.z <= floorz + 0.5 && vel.z <= 0) HCE_JetStop();
 			if(target && hce_canSee && hce_projectile != 'None') HCE_UpdateFiring(Distance2D(target));
 		}
 		if(hce_jumpTics < 25 && vel.z > -3) vel.xy = hce_jumpVel;   // keep driving forward until it is over the edge
 		if(target) HCE_FaceTarget(0.5);
 		bool grounded = pos.z <= floorz + 0.5 && vel.z <= 0;
-		if((grounded && hce_jumpTics > 2) || hce_jumpTics > (bHCE_Jetpack ? 140 : 70))
+		if((grounded && hce_jumpTics > 2) || hce_jumpTics > (bHCE_Jetpack ? 240 : 70))
 		{
 			HCE_JetStop();
 			hce_jumpState = 0;
@@ -5591,10 +6196,93 @@ class HCES_EnemyBase : Actor abstract
 
 	// Flyers' altitude each tic: eases toward the target's chest height (else holds), kept at least hce_flyHeight above the
 	// floor and under the ceiling, with a slight bob. To change the responsiveness, edit the 0.08 gain and the +-3 clamp.
+	// Fliers kept from jamming in the air (the user's "drones, and geists are getting stuck on eachother and other units
+	// leading to several instances of clusters of enemies stuck in the air"). They all made for the one point, their
+	// target at the one height, each solid to the rest: the first stopped against him and the others against it, a
+	// knot hung in the air. Now:
+	//  - a flier and one of its own side pass through each other (CanCollideWith below), so none is ever held by a
+	//    friend, in the air or on the ground under it;
+	//  - each keeps a level of its own, up to 60 over or under the common one by its place in the map's list, so a
+	//    flight comes in layered and not as one ball;
+	//  - each is moved away from any of its own fliers nearer than a body and a half, a little a tic, so those that do
+	//    pass through each other come apart again (moved, not pushed: a push was taken off again by the brakes of
+	//    the firing and standing states, and the knot held);
+	//  - and one that has come to rest on top of somebody else (a Marine, the player, a foe's flier) slides off him
+	//    sideways, where it had sat on his head, held up in the air by him.
+	vector3 hce_flyApart; int hce_flySlot; double hce_flyOver;
+	// the highest ground within a few body-widths ahead on its way (to its target, else the way it is going), where
+	// that is above its feet; else none (-1e9)
+	double HCE_GroundAhead()
+	{
+		vector2 dir;
+		if(target) dir = level.Vec2Diff(pos.xy, (target.health > 0 && hce_canSee) ? target.pos.xy : hce_lastKnown.xy);
+		else dir = vel.xy;
+		double dl = dir.Length(); if(dl < 1) return -1e9;
+		dir /= dl;
+		double top = -1e9;
+		for(int k = 1; k <= 4; k++)
+		{
+			double r = radius + 24 * k; if(r > dl) break;
+			vector2 q = pos.xy + dir * r;
+			let sq = level.PointInSector(q); if(!sq) continue;
+			double z = sq.floorplane.ZAtPoint(q);
+			if(z > top) top = z;
+		}
+		return top > pos.z - 8 ? top : -1e9;
+	}
 	void HCE_Hover()
 	{
-		double want = max(floorz + hce_flyHeight, min(ceilingz - height - 8, (target ? target.pos.z + target.height * 0.6 : pos.z)));
-		vel.z = clamp((want - pos.z) * 0.08, -3, 3) + sin(level.maptime * 6) * 0.15;
+		if(!hce_flySlot) hce_flySlot = 1 + (int(SpawnPoint.x * 0.37 + SpawnPoint.y * 0.61 + level.maptime * 7 + radius) & 0x7fff) % 5;
+		double layer = (hce_flySlot - 3) * 30.0;
+		if(!((level.maptime + hce_flySlot) & 3))
+		{
+			hce_flyApart = (0, 0, 0);
+			double reach = radius * 3 + 32;
+			let it = BlockThingsIterator.Create(self, reach);
+			while(it.Next())
+			{
+				let a = it.thing;
+				if(a == self || a.health <= 0) continue;
+				let o = HCES_EnemyBase(a);
+				bool kin = o && o.bHCE_Flying && o.hce_team == hce_team && o.bFRIENDLY == bFRIENDLY;
+				if(kin)
+				{
+					vector3 d = pos - o.pos; double dl = d.Length();
+					double need = (radius + o.radius) * 1.5;
+					if(dl >= need) continue;
+					if(dl < 1) d = (cos(hce_flySlot * 72.0), sin(hce_flySlot * 72.0), 0); else d /= dl;
+					hce_flyApart += d * ((need - dl) / need);
+				}
+				else if(a.bSOLID && !a.bTHRUACTORS && abs(pos.z - (a.pos.z + a.height)) < 4 && Distance2D(a) < radius + a.radius)
+				{
+					vector2 d = pos.xy - a.pos.xy; double dl = d.Length();
+					d = dl < 1 ? (cos(hce_flySlot * 72.0), sin(hce_flySlot * 72.0)) : d / dl;
+					hce_flyApart += (d.x, d.y, 0.5) * 1.5;
+				}
+			}
+		}
+		double want = max(floorz + hce_flyHeight, min(ceilingz - height - 8, (target ? target.pos.z + target.height * 0.6 : pos.z) + layer));
+		// (and over what stands between it and where it is going: a rock or a ledge higher than it is. It held its height
+		// against the face, and the next behind it held theirs above it, a stack of them up the rock: the user's "still
+		// getting drones that are clumped up". It rises over the ground ahead, its height above that ground)
+		hce_flyOver = HCE_GroundAhead();
+		// (its height is its own, set here: the engine's floater pulled it down toward its target's whenever that was within
+		// three times the height between them, and a flier held at a rock face sank back below its top)
+		bINFLOAT = true;
+		if(hce_flyOver > -1e8) want = max(want, min(ceilingz - height - 8, hce_flyOver + 40));
+		vel.z = clamp((want - pos.z) * 0.08, -3, 3) + sin(level.maptime * 6) * 0.15 + clamp(hce_flyApart.z, -1, 1);
+		double al = hce_flyApart.xy.Length();
+		if(al > 0.01)
+		{
+			vector2 step = hce_flyApart.xy * (min(al, 1.5) * 2.5 / al);
+			if(!HCE_HazardAt(pos.xy + step)) TryMove(pos.xy + step, 0);
+		}
+	}
+	override bool CanCollideWith(Actor other, bool passive)
+	{
+		let o = HCES_EnemyBase(other);
+		if(o && (bHCE_Flying || o.bHCE_Flying) && health > 0 && o.health > 0 && o.hce_team == hce_team && o.bFRIENDLY == bFRIENDLY && !hce_betrayed && !o.hce_betrayed) return false;
+		return Super.CanCollideWith(other, passive);
 	}
 
 	// ------------------------------------------------------------------
@@ -6090,7 +6778,8 @@ class HCES_EnemyBase : Actor abstract
 		if(hce_holdFire) { if(hce_shotsLeft > 0) HCE_StopFireLoop(); hce_shotsLeft = 0; hce_chargeTics = 0; return; }   // "hold fire"
 		if(hce_patShotsMax > 0) { HCE_UpdatePattern(dist); return; }
 		// legacy: Halo burst duration / separation
-		if(!hce_canSee || dist > hce_maxRange) { hce_burstTics = 0; return; }
+		if(!hce_canSee || dist > HCE_Reach()) { hce_burstTics = 0; HCE_FuelRodDrop(); return; }
+		if(HCE_FuelRodCharging()) return;
 		if(hce_burstTics > 0)
 		{
 			hce_burstTics--;
@@ -6098,7 +6787,7 @@ class HCES_EnemyBase : Actor abstract
 			{
 				HCE_GunLimits();
 				hce_shotTics = max(max(1, hce_gunTics), int(35.0 / (max(0.25, hce_rateOfFire) * HCE_D(HCE_D_ROF))));   // (never faster than the gun)
-				HCE_FireShot();
+				HCE_FireShot(); hce_gunShotAt = level.maptime;
 				if(HCE_SpendRound()) hce_burstTics = 1;
 			}
 			if(hce_burstTics == 0) hce_sepTics = int(35 * frandom(hce_sepMin, hce_sepMax) * HCE_D(HCE_D_BURST_SEP));
@@ -6107,7 +6796,9 @@ class HCES_EnemyBase : Actor abstract
 		if(--hce_sepTics <= 0)
 		{
 			if(HCE_AmmoCheck()) return;
+			{ int w = HCE_GunNotReady(); if(w > 0) { hce_sepTics = w; return; } }      // (the gun's own recovery after its last burst)
 			if(HCE_FriendInFire()) { hce_sepTics = 8; return; }
+			if(HCE_FuelRodCharge()) return;
 			hce_burstTics = max(1, int(35 * frandom(hce_burstMin, hce_burstMax)));
 			HCE_GunLimits();
 			if(hce_gunBurst > 0) hce_burstTics = min(hce_burstTics, max(1, (hce_gunBurst - 1) * max(1, hce_gunTics) + 1));   // (no more rounds than the gun's burst)
@@ -6123,7 +6814,7 @@ class HCES_EnemyBase : Actor abstract
 	// overheats. Set up from the projectile, so a weapon swap (Johnson's Magnum) gets its own. Idle with a part-
 	// spent magazine, it tops it up.
 	// ------------------------------------------------------------------
-	int hce_magSize, hce_mag, hce_reloadTics;
+	int hce_magSize, hce_mag, hce_reloadTics, hce_ventTics;
 	double hce_heatPerShot, hce_heat;
 	String hce_reloadSound, hce_ventSound;
 	Name hce_ammoFor;
@@ -6138,19 +6829,23 @@ class HCES_EnemyBase : Actor abstract
 		if(bHCE_FrontArmor || hce_projectile == 'None' || hce_team == HCE_TEAM_FLOOD) return;   // Hunters' cannons, melee, the Flood
 		String p = String.Format("%s", hce_projectile);
 		p = p.MakeLower();
-		// projectile name part, rounds, reload tics (no animation), HDE reload sound -- first match wins
+		// projectile name part, rounds, reload tics, HDE reload sound -- first match wins. The rounds are the player's
+		// magazine (fewer where the AI was given fewer: never more) and the reload is the tics the player's own reload
+		// of an empty gun takes (HDE's Reload.Empty states; a shell-fed gun's: every shell), so an AI is out of the fight
+		// as long as the player would be. (The fuel rod and the GPMG have no reload in the player's hands: the AI's
+		// pause stands. "javelin" first: its projectile's name has "needle" in it.)
 		static const String key[] = { "battlerifle", "commando", "ma37", "dmr", "smground", "arbullet", "sidekick", "pistolbullet",
 			"bulldog", "dblshotgun", "shotgunpellet", "sniper", "stanchion", "hydra", "rocket", "40mmgrenade", "stickydet",
-			"gpmg", "flame", "ballista", "needle", "fuelrod", "plasmacaster", "carbineround", "spiker" };
-		static const int rounds[] = { 36, 20, 32, 15, 60, 60, 12, 12, 6, 2, 12, 4, 4, 4, 2, 1, 3, 100, 150, 5, 20, 5, 5, 18, 40 };
-		static const int tics[] = { 60, 55, 55, 55, 50, 60, 45, 45, 70, 60, 90, 80, 80, 80, 90, 50, 60, 100, 70, 70, 55, 80, 70, 55, 55 };
+			"gpmg", "flame", "ballista", "needle", "fuelrod", "plasmacaster", "carbineround", "spiker", "binaryrifle", "scattershot", "lightrifle" };
+		static const int rounds[] = { 36, 20, 32, 15, 45, 60, 12, 8, 6, 2, 8, 4, 4, 4, 2, 1, 1, 100, 100, 1, 20, 5, 5, 18, 40, 2, 6, 42 };
+		static const int tics[] = { 90, 107, 93, 104, 110, 101, 78, 82, 108, 76, 211, 119, 111, 140, 127, 124, 58, 100, 70, 65, 73, 80, 70, 113, 65, 134, 108, 110 };
 		static const String snd[] = { "HCES/Halo/Weapons/BattleRifle/Reload/Empty", "HCES/Halo/Weapons/Commando/Reload/Empty", "HCES/Halo/Weapons/Rifle/Reload/Empty",
 			"HCES/Halo/Weapons/DMR/Reload/Empty", "HCES/Halo/Weapons/SMG/Reload/Empty", "HCES/Halo/Weapons/MA5B/Reload/Empty", "HCES/Halo/Weapons/Sidekick/Reload/Empty",
 			"HCES/Halo/Weapons/Mag_MD6/Reload/Empty", "HCES/Halo/Weapons/Bulldog/ReloadPump", "HCES/Halo/Weapons/SuperShotgun/Reload", "HCES/Halo/Weapons/Shotgun/Reload",
 			"HCES/Halo/Weapons/Sniper/Reload/Empty", "HCES/Halo/Weapons/Stanchion/Reload/Empty", "HCES/Halo/Weapons/RocketLauncher/Reload",
 			"HCES/Halo/Weapons/RocketLauncher/Reload", "", "", "HCES/Halo/Weapons/GPMG/Reload/Empty", "", "HCES/Halo/Weapons/Needler/Reload/Empty",
 			"HCES/Halo/Weapons/Needler/Reload/Empty", "", "HCES/Halo/Weapons/PlasmaCaster/Reload", "HCES/Halo/Weapons/Carbine/Reload/Empty",
-			"HCES/Halo/Weapons/Spiker/Reload/Empty" };
+			"HCES/Halo/Weapons/Spiker/Reload/Empty", "", "", "" };
 		for(int i = 0; i < key.Size(); i++)
 		{
 			if(p.IndexOf(key[i]) < 0) continue;
@@ -6158,10 +6853,13 @@ class HCES_EnemyBase : Actor abstract
 			hce_magSize = rounds[i]; hce_reloadTics = tics[i]; hce_reloadSound = snd[i];
 			break;
 		}
-		if(p.IndexOf("plasmapistol") >= 0) { hce_heatPerShot = 0.12; hce_ventSound = "HCES/Halo/Weapons/PlasmaPistol/Overheat"; }
-		else if(p.IndexOf("plasmarifle") >= 0) { hce_heatPerShot = 0.07; hce_ventSound = "HCES/Halo/Weapons/PlasmaRifle/Overheat"; }
-		else if(p.IndexOf("pulse") >= 0) { hce_heatPerShot = 0.08; hce_ventSound = "HCES/Halo/Weapons/PulseCarbine/Vent"; }
-		else if(p.IndexOf("h2beamshot") >= 0) { hce_heatPerShot = 0.006; hce_ventSound = "HCES/Halo/Weapons/BeamRifle/Overheat/Start"; }   // the beam fires every tic
+		// plasma: the heat a round adds (never less than the player's gun's: 0.04 the pistol, 0.03 the rifle, 0.06 the
+		// Pulse Carbine, 0.017 a tic of the beam rifle's beam) and the tics its overheat takes in the player's hands
+		hce_ventTics = 40;
+		if(p.IndexOf("plasmapistol") >= 0) { hce_heatPerShot = 0.12; hce_ventTics = 32; hce_ventSound = "HCES/Halo/Weapons/PlasmaPistol/Overheat"; }
+		else if(p.IndexOf("plasmarifle") >= 0) { hce_heatPerShot = 0.07; hce_ventTics = 43; hce_ventSound = "HCES/Halo/Weapons/PlasmaRifle/Overheat"; }
+		else if(p.IndexOf("pulse") >= 0) { hce_heatPerShot = 0.08; hce_ventTics = 76; hce_ventSound = "HCES/Halo/Weapons/PulseCarbine/Vent"; }
+		else if(p.IndexOf("h2beamshot") >= 0) { hce_heatPerShot = 0.017; hce_ventTics = 48; hce_ventSound = "HCES/Halo/Weapons/BeamRifle/Overheat/Start"; }   // the beam fires every tic
 		hce_mag = hce_magSize; hce_heat = 0;
 	}
 
@@ -6170,7 +6868,8 @@ class HCES_EnemyBase : Actor abstract
 	{
 		if(hce_ammoFor != hce_projectile) HCE_SetupAmmo();
 		if(hce_magSize > 0) hce_mag--;
-		if(hce_heatPerShot > 0) hce_heat += hce_heatPerShot * (special ? 4 : 1);
+		// (the beam rifle's aim-up is no beam: no heat)
+		if(hce_heatPerShot > 0 && !(hce_projectile == 'HCE_H2BeamShot' && hce_burstShot < HCE_BEAM_AIM)) hce_heat += hce_heatPerShot * (special ? 4 : 1);
 		return (hce_magSize > 0 && hce_mag <= 0) || (hce_heatPerShot > 0 && hce_heat >= 1);
 	}
 
@@ -6186,19 +6885,20 @@ class HCES_EnemyBase : Actor abstract
 	// out of rounds mid-fight: a pack class can go to a backup gun instead of reloading (true: handled)
 	virtual bool HCE_OnEmpty() { return false; }
 
-	// Starts a reload (or a 40-tic vent): stops any fire loop or charge, plays the reload / vent animation when the body
-	// has one and is free, holds fire for its length plus 2-10 tics, plays the sound, then refills the magazine or
+	// Starts a reload (or a vent): stops any fire loop or charge, plays the reload / vent animation when the body
+	// has one and is free, holds fire for as long as the player's own reload or overheat takes plus 2-10 tics, plays the sound, then refills the magazine or
 	// clears the heat.
 	void HCE_StartReload(bool vent)
 	{
 		HCE_StopFireLoop();
 		hce_shotsLeft = 0;
 		if(hce_chargeTics > 0) { hce_chargeTics = 0; A_StopSound(CHAN_7); }
-		int t = vent ? 40 : hce_reloadTics;
+		// (the player's own time for it: the body's animation plays within it, and holds it longer if it is longer)
+		int t = vent ? max(1, hce_ventTics) : hce_reloadTics;
 		if(health > 0 && hce_leapState == 0 && hce_jumpState == 0)
 		{
 			int k = vent ? HCE_A_VENT : HCE_A_RELOAD;
-			if(HCE_HasAnim(k)) t = HCE_PlayLocked(k);
+			if(HCE_HasAnim(k)) t = max(t, HCE_PlayLocked(k));
 		}
 		hce_sepTics = max(hce_sepTics, t + random(2, 10));
 		String snd = vent ? hce_ventSound : hce_reloadSound;
@@ -6220,36 +6920,75 @@ class HCES_EnemyBase : Actor abstract
 	// three, its Light Rifle three, the Pulse Carbine five): rounds per pull and the tics from one pull to the next.
 	// A volley is whole pulls; a pull, once started, fires all its rounds
 	// ------------------------------------------------------------------
-	// The gun in hand's real limits: HaloDoom Evolved's weapons, read from each one's Fire states (the tics from one
-	// round to the next when the trigger is held, or the quickest a semi-automatic re-fires; a burst gun's rounds per
-	// pull and the tics from pull to pull) and the most rounds an AI burst may run to before it pauses. The AI never
-	// fires faster or longer than the gun it holds can, on any difficulty: the difficulty's rate of fire only ever
-	// slows it (HCE_UpdateFiring, HCE_UpdatePattern). Keyed on the gun it would drop (hce_dropWeapon: a loadout or a
-	// picked-up gun changes it); none known (a Covenant cannon, a beam, claws): no limit.
-	int hce_gunTics, hce_gunPull, hce_gunPullGap, hce_gunBurst;
+	// The gun in hand's real limits: HaloDoom Evolved's weapons, read from each one's states (the user's "do a pass
+	// through of all npc weapons, and make sure npc's can't fire faster than the player ... can't fire bursts longer
+	// than the player, and those bursts have the same recovery time"). For each gun:
+	//   TICS   the tics from one round to the next with the trigger held, or the quickest a semi-automatic re-fires
+	//          (a shot's whole cycle where the gun must do something after it: the shotgun's pump, the sniper's bolt,
+	//          the fuel rod's and the javelin's cool-down, the grenade launcher's);
+	//   PULL   a burst gun's rounds a pull, GAP the tics from a pull's last round to the next pull's first;
+	//   BURST  the most rounds an AI burst may run to before it pauses (never more than the player's magazine or the
+	//          rounds it takes him to overheat);
+	//   REC    the gun's recovery: the tics from a burst's last round until the gun is ready in the player's hands
+	//          (the rest of its firing animation). No burst starts sooner after the last round.
+	// The AI never fires faster or longer than the gun it holds can, on any difficulty: the difficulty's rate of fire
+	// only ever slows it (HCE_UpdateFiring, HCE_UpdatePattern). Keyed on the gun it would drop (hce_dropWeapon: a
+	// loadout or a picked-up gun changes it), else on what it fires (a Hunter's fuel rod cannon, a Locust's beam, a
+	// Gorgon's needles are held to the player's fuel rod gun, beam rifle and Needler); neither known (a Sentinel's
+	// own weapons, the Flood's spit and spikes, claws): no limit. Reloads and overheats: HCE_SetupAmmo.
+	// To check a row against the game, read the gun's Fire state in HDE's ZScript/Weapons (a frame is a tic).
+	int hce_gunTics, hce_gunPull, hce_gunPullGap, hce_gunBurst, hce_gunRecover;
+	int hce_gunShotAt;                    // the tic its last round left
 	Name hce_limFor, hce_limProj;
+	// a gun of its own make (a Scarab's cannon), that fires by its own clock and is no hand weapon's copy
+	virtual bool HCE_OwnGun() { return false; }
 	void HCE_GunLimits()
 	{
 		if(hce_limFor == hce_dropWeapon && hce_limProj == hce_projectile) return;
 		hce_limFor = hce_dropWeapon; hce_limProj = hce_projectile;
-		hce_gunTics = 0; hce_gunPull = 1; hce_gunPullGap = 0; hce_gunBurst = 0;
+		hce_gunTics = 0; hce_gunPull = 1; hce_gunPullGap = 0; hce_gunBurst = 0; hce_gunRecover = 0;
+		if(HCE_OwnGun()) return;
+		// (Halo 2's beam rifle, a beam and not rounds: a "round" is a tic of it. The player's holds 59 tics before it
+		// overheats: the aim-up and that much beam, then the gun's 23 tics of winding down)
+		if(hce_projectile == 'HCE_H2BeamShot') { hce_gunTics = 1; hce_gunBurst = HCE_BEAM_AIM + 59; hce_gunRecover = 23; return; }
 		String w = String.Format("%s", hce_dropWeapon); w = w.MakeLower();
-		// gun, tics between rounds, rounds per pull, tics from pull to pull, most rounds a burst
 		static const String GUN[] = { "halo_assaultrifle", "halo_ma5b", "halo_smg", "halo_commando", "halo_gpmg", "halo_plasmarifle",
 			"halo_needler", "halo_spiker", "halo_pulsecarbine", "halo_battlerifle", "halo_lightrifle", "halo_carbine", "halo_dmr",
 			"halo_magnum", "halo_sidekick", "halo_plasmapistol", "halo_boltshot", "halo_shotgun", "halo_dblshotgun", "halo_bulldog",
 			"halo_scattershot", "halo_sniperrifle", "halo_beamrifle", "halo_binaryrifle", "halo_rocketlauncher", "halo_hydra",
-			"halo_grenadelauncher", "halo_plasmacaster", "halo_needlerjavelin", "halo_stickydetonator", "halo_fuelrod" };
-		static const int TICS[] = { 4, 2, 2, 4, 3, 3, 4, 4, 4, 3, 3, 7, 9, 9, 9, 5, 10, 30, 26, 15, 15, 28, 30, 40, 30, 10, 40, 20, 52, 30, 44 };
-		static const int PULL[] = { 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
-		static const int GAP[] = { 0, 0, 0, 0, 0, 0, 0, 0, 13, 20, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-		static const int BURST[] = { 12, 15, 15, 10, 20, 12, 10, 12, 6, 6, 6, 5, 4, 4, 4, 5, 3, 2, 2, 3, 3, 2, 2, 2, 2, 4, 2, 2, 1, 3, 2 };
-		for(int i = 0; i < GUN.Size(); i++)
+			"halo_grenadelauncher", "halo_plasmacaster", "halo_needlerjavelin", "halo_stickydetonator", "halo_fuelrod",
+			"halo_flamethrower", "halo_stanchion" };
+		//                             AR  MA5B SMG Cmdo GPMG PRifle Ndlr Spkr Pulse BR  Light Carb DMR Mag  Side PPist Bolt Shot DBL  Bull Scat Snip Beam Bin  Rckt Hydra GL  Cast Jav  Stky Fuel Flame Stan
+		static const int TICS[] =  {  4,  2,   2,  4,   6,   5,     4,   4,   3,    3,  3,    7,   11,  12,  9,   5,    10,  45,  26,  15,  15,  75,  30,  40,  30,  10,   71, 20,  117, 30,  130, 1,    5 };
+		static const int PULL[] =  {  1,  1,   1,  1,   1,   1,     1,   1,   5,    3,  3,    1,   1,   1,   1,   1,    1,   1,   1,   1,   1,   1,   1,   1,   1,   1,    1,  1,   1,   1,   1,   1,    1 };
+		static const int GAP[] =   {  0,  0,   0,  0,   0,   0,     0,   0,   14,   20, 17,   0,   0,   0,   0,   0,    0,   0,   0,   0,   0,   0,   0,   0,   0,   0,    0,  0,   0,   0,   0,   0,    0 };
+		static const int BURST[] = {  12, 15,  15, 10,  20,  12,    10,  12,  5,    6,  6,    5,   4,   4,   4,   5,    3,   2,   2,   3,   3,   2,   2,   2,   2,   4,    2,  2,   1,   1,   2,   60,   25 };
+		static const int REC[] =   {  16, 12,  19, 16,  6,   6,     5,   5,   14,   14, 10,   9,   28,  24,  23,  5,    10,  45,  26,  15,  15,  75,  30,  40,  30,  10,   71, 20,  117, 30,  130, 7,    5 };
+		int i = 0;
+		for(i = 0; i < GUN.Size(); i++) if(w == GUN[i]) break;
+		if(i == GUN.Size())
 		{
-			if(w != GUN[i]) continue;
-			hce_gunTics = TICS[i]; hce_gunPull = PULL[i]; hce_gunPullGap = GAP[i]; hce_gunBurst = BURST[i];
-			return;
+			// (no gun to drop, or one not listed: by what it fires)
+			static const String PROJ[] = { "fuelrodbolt", "plasmacastergrenade", "flame", "plasmariflebolt", "plasmapistolbolt", "pulsecarbinebolt",
+				"spikerspike", "carbineround", "stanchionrail", "rocket", "sniperbullet", "shotgunpellet", "needle" };
+			static const String PGUN[] = { "halo_fuelrod", "halo_plasmacaster", "halo_flamethrower", "halo_plasmarifle", "halo_plasmapistol", "halo_pulsecarbine",
+				"halo_spiker", "halo_carbine", "halo_stanchion", "halo_rocketlauncher", "halo_sniperrifle", "halo_shotgun", "halo_needler" };
+			String p = String.Format("%s", hce_projectile); p = p.MakeLower();
+			if(p.Left(4) == "hce_") p = p.Mid(4);
+			String g = "";
+			for(int k = 0; k < PROJ.Size(); k++) if(p == PROJ[k]) { g = PGUN[k]; break; }
+			if(g == "") return;
+			for(i = 0; i < GUN.Size(); i++) if(g == GUN[i]) break;
+			if(i == GUN.Size()) return;
 		}
+		hce_gunTics = TICS[i]; hce_gunPull = PULL[i]; hce_gunPullGap = GAP[i]; hce_gunBurst = BURST[i]; hce_gunRecover = max(TICS[i], REC[i]);
+	}
+	// the gun is not ready yet after its last round (its cycle, or its recovery after a burst): the tics still to wait
+	int HCE_GunNotReady()
+	{
+		HCE_GunLimits();
+		if(hce_gunTics <= 0 || hce_gunShotAt <= 0) return 0;
+		return max(0, hce_gunShotAt + max(hce_gunTics, hce_gunRecover) - level.maptime);
 	}
 	static int HCE_TriggerBurst(Name proj, out int gap)
 	{
@@ -6275,12 +7014,16 @@ class HCES_EnemyBase : Actor abstract
 			HCE_GunLimits();
 			if(hce_gunTics > 0) { hce_trigBurst = hce_gunPull; hce_trigGap = hce_gunPullGap; }   // (the gun's own: a burst gun's pull, or one round a pull)
 		}
-		if((!hce_canSee || dist > hce_maxRange || !target) && !(HCE_MidPull() && target))
+		bool blind = !hce_canSee && HCE_BlindFire();
+		if(blind) dist = (hce_lastKnown.xy - pos.xy).Length();       // (suppressing: how far the spot he was seen at is)
+		if(((!hce_canSee && !blind) || dist > HCE_Reach() || !target) && !(HCE_MidPull() && target))
 		{
 			if(hce_shotsLeft > 0) HCE_EndBurst(0.5);
 			if(hce_chargeTics > 0) { hce_chargeTics = 0; A_StopSound(CHAN_7); hce_sepTics = 20; }
+			HCE_FuelRodDrop(); hce_snipeTics = 0; hce_snipeReady = false;
 			return;
 		}
+		if(HCE_FuelRodCharging() || HCE_Sniping()) return;
 		if(hce_chargeTics > 0)
 		{
 			HCE_FaceTarget();
@@ -6299,7 +7042,7 @@ class HCES_EnemyBase : Actor abstract
 			{
 				// someone stepped in (checked between pulls of a burst gun, never in the middle of one)
 				if(!(hce_pullShot % max(3, hce_trigBurst)) && HCE_FriendInFire()) { HCE_EndBurst(0.25); return; }
-				HCE_FireShot();
+				HCE_FireShot(); hce_gunShotAt = level.maptime;
 				hce_pullShot++;
 				hce_shotTics = max(max(1, hce_gunTics), int(round(hce_patInterval / HCE_D(HCE_D_ROF))));   // (never faster than the gun)
 				// the gun's next pull: its own refire, not the spacing of rounds within a pull
@@ -6311,7 +7054,9 @@ class HCES_EnemyBase : Actor abstract
 		}
 		if(--hce_sepTics > 0) return;
 		if(HCE_AmmoCheck()) return;
-		if(hce_specialFire > 0 && hce_patChargeTics > 0 && frandom(0, 1) < hce_specialChance * HCE_D(HCE_D_OVERCHARGE)
+		{ int w = HCE_GunNotReady(); if(w > 0) { hce_sepTics = w; return; } }      // (the gun's own recovery after its last burst)
+		// (a plasma pistol's overcharge is for a shield: the user's "Overcharge only against shields". Shields down, plain)
+		if(hce_specialFire > 0 && hce_patChargeTics > 0 && HCE_SpecialNow() && frandom(0, 1) < hce_specialChance * HCE_D(HCE_D_OVERCHARGE) * (HCE_TargetRides() ? 3 : 1)
 			&& !(bHCE_Lobbed && !HCE_LobPossible((class<Actor>)(hce_projectile), height * 0.5 + hce_gunOffset.z, 26)))
 		{
 			hce_chargeTics = hce_patChargeTics;
@@ -6320,12 +7065,19 @@ class HCES_EnemyBase : Actor abstract
 		}
 		// lobbed weapons hold fire under a ceiling too low for the arc
 		if(bHCE_Lobbed && !HCE_LobPossible((class<Actor>)(hce_projectile), height * 0.5 + hce_gunOffset.z, 26)) { hce_sepTics = 35; return; }
+		// a round that drops (the fuel rod, the brute shot) holds fire when its arc can't reach: sight of a sliver of
+		// the target (his head over the lip of a platform) let a Hunter loose a fuel rod that came down on him round
+		// the edge, where nobody could have aimed at him (the user's "hunters seem like they can see through walls when
+		// arching their shots")
+		if(!bHCE_Lobbed && !HCE_ArcOpen((class<Actor>)(hce_projectile))) { hce_sepTics = 20; return; }
 		if(HCE_FriendInFire()) { hce_sepTics = 8; return; }             // a friend in the way: step aside first
+		if(HCE_FuelRodCharge() || HCE_SnipeStart()) return;             // (a fuel rod gun charges first; a sniper's takes aim)
 		hce_shotsLeft = random(hce_patShotsMin, max(hce_patShotsMin, hce_patShotsMax));
 		if(level.maptime < hce_suppressUntil) hce_shotsLeft *= 2;          // suppressing: long bursts
 		if(hce_gunBurst > 0) hce_shotsLeft = min(hce_shotsLeft, hce_gunBurst);   // (but no longer than the gun's burst)
 		if(hce_magSize > 0 && hce_mag > 0) hce_shotsLeft = min(hce_shotsLeft, hce_mag);   // (nor more than the magazine holds)
 		if(hce_trigBurst > 1) hce_shotsLeft = max(1, (hce_shotsLeft + hce_trigBurst - 1) / hce_trigBurst) * hce_trigBurst;   // whole pulls
+		if(HCE_SnipeGun() && hce_trigBurst <= 1) hce_shotsLeft = 1;      // (a sniper takes aim for every round, its glint first)
 		hce_shotTics = 0;
 		hce_burstShot = 0; hce_pullShot = 0;
 		if(hce_fireLoop)
@@ -6362,9 +7114,107 @@ class HCES_EnemyBase : Actor abstract
 	{
 		String p = String.Format("%s", hce_projectile);
 		p = p.MakeLower();
-		static const String key[] = { "rocket", "hydra", "grenade", "40mm", "stickydet", "fuelrod", "plasmacaster", "chargedplasma" };
+		static const String key[] = { "rocket", "hydra", "grenade", "40mm", "stickydet", "fuelrod", "plasmacaster", "chargedplasma", "mortar" };
 		for(int i = 0; i < key.Size(); i++) if(p.IndexOf(key[i]) >= 0) return true;
 		return false;
+	}
+
+	// Its greatest distance to fire a short-ranged gun at (the user's "Maximum range for short-range guns"): shotguns
+	// past their spread, the flamethrower past its flames' reach, are not fired from across the map; the shooter
+	// closes in first. 0 for any other gun.
+	double HCE_ShortReach()
+	{
+		String p = String.Format("%s", hce_projectile);
+		p = p.MakeLower();
+		if(p.IndexOf("shotgunpellet") >= 0 || p.IndexOf("buckshot") >= 0) return 560;
+		if(p.IndexOf("scattershot") >= 0) return 640;
+		if(p.IndexOf("flame") >= 0) return 420;
+		return 0;
+	}
+	double HCE_Reach() { double r = HCE_ShortReach(); return r > 0 ? min(hce_maxRange, r) : hce_maxRange; }
+
+	// Anti-vehicle tactics (the user's "No anti-vehicle tactics"): a target riding a vehicle (HDE-Maps' HDEMP_Riding,
+	// looked up by name: none without HDE-Maps) gets a plasma pistol's overcharge (its EMP stops the vehicle) three
+	// times as often, grenades twice as often (a plasma grenade stuck to it), and the explosive weapons' fire before
+	// any target on foot, aimed at it, not at its feet.
+	static bool HCE_Rides(Actor o)
+	{
+		if(!o) return false;
+		Name rn = 'HDEMP_Riding'; class<Inventory> rc = rn;      // (by name at run time: the Standalone doesn't have it)
+		return rc && o.FindInventory(rc);
+	}
+	bool HCE_TargetRides() { return HCE_Rides(target); }
+	// an Elite or a Brute on foot: one that boards a vehicle (HDE-Maps' HDEMP_MarineRides.Jackers throws its driver out)
+	bool HCE_Boards()
+	{
+		if(health <= 0 || bFRIENDLY || hce_ride || bHCE_Flying || hce_team != HCE_TEAM_COVENANT) return false;
+		String c = GetClassName();
+		return hce_type == 0 || c.IndexOf("Brute") >= 0;
+	}
+
+	// a plasma pistol's overcharge waits for a shield to strip (other guns' specials, a Plasma Caster's or a particle
+	// beam's, are rolled as before)
+	bool HCE_SpecialNow()
+	{
+		String p = String.Format("%s", hce_projectile);
+		String sp = String.Format("%s", hce_specialProj);
+		bool pistol = p.IndexOf("PlasmaPistol") >= 0 && (sp == "None" || sp == "" || sp.IndexOf("ChargedPlasma") >= 0);
+		return !pistol || HCE_TargetShielded() || HCE_TargetRides();
+	}
+
+	// its target's energy shield is up: HDE's player shields (through the pickup resolver), an enemy's HCES_ShieldProcessor
+	bool HCE_TargetShielded()
+	{
+		if(!target) return false;
+		if(target.player) { let r = HCE_SharedResolver(); return r && r.PlayerShielded(target); }
+		let e = HCES_EnemyBase(target);
+		return e && e.HCE_ShieldUp();
+	}
+
+	// Suppressing fire at where the target was last seen (the user's "Suppressive fire at your last seen spot"): an
+	// automatic (four or more rounds a burst; no explosive, lobbed, beam or short-ranged gun) keeps its burst going
+	// for up to HCE_BLIND tics after the target ducks out of sight, at his last seen spot, while its line there
+	// reaches the cover he went behind (128 of the spot, or most of the way to it).
+	const HCE_BLIND = 60;
+	int hce_blindTic; bool hce_blindLast;
+	bool HCE_BlindFire()
+	{
+		if(hce_blindTic == level.maptime) return hce_blindLast;
+		hce_blindTic = level.maptime; hce_blindLast = false;
+		if(!target || hce_canSee || target.health <= 0) return false;
+		int gone = level.maptime - hce_lastSeen;
+		if(gone < 1 || gone > HCE_BLIND || hce_patShotsMax < 4) return false;
+		if(bHCE_Lobbed || bHCE_Beam || HCE_ExplosiveWeapon() || HCE_ShortReach() > 0 || HCE_SnipeGun()) return false;
+		vector3 from = Vec3Angle(hce_gunOffset.x, angle, height * 0.5 + hce_gunOffset.z);
+		vector3 d = level.Vec3Diff(from, hce_lastKnown + (0, 0, target.height * 0.55));
+		double l = d.Length(); if(l < 64 || l > hce_maxRange) return false;
+		FLineTraceData lt;
+		LineTrace(VectorAngle(d.x, d.y), l, -asin(clamp(d.z / l, -1., 1.)), TRF_THRUACTORS, height * 0.5 + hce_gunOffset.z, hce_gunOffset.x, data: lt);
+		hce_blindLast = lt.HitType == TRACE_HitNone || lt.Distance > max(l * 0.6, l - 128);
+		return hce_blindLast;
+	}
+
+	// Its least distance to fire an explosive weapon at (the user's "NPCs should have a minimum engagment distance when
+	// wielding explosive weapons. If an enemy gets too close, they won't fire"): its blast's reach and some, so a
+	// target that closes in is backed away from (or meleed) and not shot at its feet. 0 for any other gun.
+	// how near a Marine lets a foe come (the user's "the marine's sense of self preservation ... the plasma caster,
+	// and covenant engineers"): an Engineer bursts into Plasma Caster shots when it dies, so he fights one from
+	// ENGINEER_OFF and further, and never closes in to hit it; 0: no such foe (the other races fight as they did)
+	const ENGINEER_OFF = 420;
+	double HCE_KeepOff(Actor t)
+	{
+		if(!t || hce_team != HCE_TEAM_HUMAN || t.health <= 0) return 0;
+		String c = String.Format("%s", t.GetClassName()); c = c.MakeLower();
+		return c.IndexOf("engineer") >= 0 && c.IndexOf("flood") < 0 ? ENGINEER_OFF : 0;
+	}
+	double HCE_MinRange()
+	{
+		if(!HCE_ExplosiveWeapon()) return 0;
+		String p = String.Format("%s", hce_projectile);
+		p = p.MakeLower();
+		if(p.IndexOf("rocket") >= 0 || p.IndexOf("hydra") >= 0 || p.IndexOf("fuelrod") >= 0 || p.IndexOf("mortar") >= 0) return 320;
+		if(p.IndexOf("chargedplasma") >= 0) return 150;
+		return 256;                     // grenades, the 40mm, stickies, Plasma Casters
 	}
 
 	// a friend within r of a spot (a grenade's landing point)
@@ -6394,7 +7244,7 @@ class HCES_EnemyBase : Actor abstract
 			vector3 dir = dv / len;
 			bool boom = HCE_ExplosiveWeapon();
 			double splash = boom ? 176 : 0;
-			if(boom && Distance3D(target) < 150) blocked = true;      // its own blast would take it too
+			if(boom && Distance3D(target) < HCE_MinRange()) blocked = true;      // its own blast would take it too
 			vector3 mid = from + dv * 0.5;
 			let it = BlockThingsIterator.CreateFromPos(mid.x, mid.y, mid.z - len * 0.5 - 96, len + 192, len * 0.5 + splash + 64, false);
 			while(!blocked && it.Next())
@@ -6419,6 +7269,7 @@ class HCES_EnemyBase : Actor abstract
 				int sd = HCE_Clearance(ta + 90, 96) >= HCE_Clearance(ta - 90, 96) ? 1 : -1;
 				if(random(0, 3) == 0) sd = -sd;
 				hce_ffStepAng = ta + 90 * sd;
+				if(boom && Distance3D(target) < HCE_MinRange()) hce_ffStepAng = ta + 180 + 40 * sd;   // (too close: back off)
 				hce_ffStepTics = random(12, 24);
 			}
 		}
@@ -6447,6 +7298,94 @@ class HCES_EnemyBase : Actor abstract
 		hce_shotsLeft = 0;
 	}
 
+	// ------------------------------------------------------------------
+	// The fuel rod's charge-up (the user's "give all enemies with the fuelrod a telegraphed charge up. There should be a
+	// chargeup sound in the fuel rod folder"): whoever fires fuel rods (a projectile with "fuelrod" in its name: the
+	// Elites', the Grunts', the Hunters', the Flood's, the Locust Ultra's) charges the gun before each burst of them:
+	// HDE's own charge sound (its Sounds/FuelRod/FR_Burst_Charge, named HCE/FuelRod/Charge in sndinfo.fuelrod) and
+	// green light gathering at the gun for HCE_FR_CHARGE tics, facing its target; then the burst. Losing its target
+	// drops the charge.
+	const HCE_FR_CHARGE = 34;
+	int hce_frCharge; bool hce_frReady;
+	// (a burst is about to open: true if the gun has to charge first, and starts it)
+	bool HCE_FuelRodCharge()
+	{
+		if(hce_frReady) { hce_frReady = false; return false; }
+		String p = String.Format("%s", hce_projectile); p = p.MakeLower();
+		if(p.IndexOf("fuelrod") < 0) return false;
+		hce_frCharge = HCE_FR_CHARGE;
+		A_StartSound("HCE/FuelRod/Charge", CHAN_7, 0, 1.0, 0.6);
+		return true;
+	}
+	// (a firing tic: true while it charges)
+	bool HCE_FuelRodCharging()
+	{
+		if(hce_frCharge <= 0) return false;
+		HCE_FaceTarget();
+		vector3 g = HCE_Muzzle(); vector2 o = RotateVector((g.x + radius * 0.5, -g.y), angle);
+		double k = 1.0 - double(hce_frCharge) / HCE_FR_CHARGE;
+		for(int i = 0; i < 2; i++)
+		{
+			vector3 r = (frandom(-1, 1), frandom(-1, 1), frandom(-1, 1)) * (14 - 8 * k);
+			A_SpawnParticle("60FF40", SPF_FULLBRIGHT, 6, 3 + 5 * k, 0, o.x + r.x, o.y + r.y, height * 0.5 + g.z + r.z, -r.x / 6, -r.y / 6, -r.z / 6);
+		}
+		if(--hce_frCharge > 0) return true;
+		hce_frReady = true;
+		return false;
+	}
+	void HCE_FuelRodDrop() { if(hce_frCharge > 0) { hce_frCharge = 0; A_StopSound(CHAN_7); } hce_frReady = false; }
+
+	// ------------------------------------------------------------------
+	// A sniper's shot is seen coming (the user's "do a passover on enemy aiming behavior to ensure that no weapon is
+	// too accurate or bullshit in enemy npc hands"). The guns whose round is there the moment it is fired and that
+	// fire it singly (a round of 1400 units a tic or more, three or fewer to a burst: the sniper rifle, HDE's beam
+	// rifle, the Binary Rifle) gave the player nothing to see and nothing to do about it: the shot was laid on him
+	// and arrived. Against a player such a gun now takes aim first, HCE_SNIPE_AIM tics with the sniper's glint at its
+	// muzzle (and, an energy rifle, a thin aiming laser), its line swinging onto him no faster than the beam rifle's
+	// does; for the last HCE_SNIPE_LOCK tics the line is held where it is, and the round goes down that line, not at
+	// where he is by then. Keep moving and it misses; stand in the laser and it does not. (Halo 2's held beam has its
+	// own aim-up: HCE_FireBeamRifle. Allies, and enemies shooting at each other, fire as they did.)
+	const HCE_SNIPE_AIM = 28;
+	const HCE_SNIPE_LOCK = 7;
+	int hce_snipeTics, hce_snipeUntil; bool hce_snipeReady; double hce_snipeAng, hce_snipePit;
+	bool HCE_SnipeGun() { return !HCE_TrueAim() && hce_projSpeed >= 1400 && hce_patShotsMax > 0 && hce_patShotsMax <= 3 && hce_projectile != 'HCE_H2BeamShot' && !bHCE_Beam && !bHCE_Lobbed; }
+	// (a burst is about to open: true if the gun has to take aim first, and starts it)
+	bool HCE_SnipeStart()
+	{
+		if(hce_snipeReady) { hce_snipeReady = false; return false; }
+		if(!HCE_SnipeGun() || !target) return false;
+		hce_snipeTics = HCE_SNIPE_AIM;
+		vector3 d = level.Vec3Diff(pos + (0, 0, height * 0.5 + hce_gunOffset.z), HCE_AimPoint());
+		hce_snipeAng = atan2(d.y, d.x); hce_snipePit = -atan2(d.z, d.xy.Length());
+		return true;
+	}
+	// (a firing tic: true while it takes aim)
+	bool HCE_Sniping()
+	{
+		if(hce_snipeTics <= 0 || !target) { hce_snipeTics = 0; return false; }
+		HCE_FaceTarget();
+		double gz = height * 0.5 + hce_gunOffset.z;
+		vector3 from = Vec3Angle(hce_gunOffset.x, angle, gz);
+		if(hce_snipeTics > HCE_SNIPE_LOCK)
+		{
+			vector3 d = level.Vec3Diff(from, HCE_AimPoint());
+			hce_snipeAng += clamp(DeltaAngle(hce_snipeAng, atan2(d.y, d.x)), -HCE_BEAM_AIM_TURN, HCE_BEAM_AIM_TURN);
+			hce_snipePit += clamp(-atan2(d.z, d.xy.Length()) - hce_snipePit, -HCE_BEAM_AIM_TURN * 0.6, HCE_BEAM_AIM_TURN * 0.6);
+		}
+		HCE_SniperGlint(level.Vec3Diff(pos, from), HCE_SNIPE_AIM - hce_snipeTics);
+		String pn = String.Format("%s", hce_projectile);
+		if(pn.IndexOf("Beam") >= 0 || pn.IndexOf("Binary") >= 0)
+		{
+			FLineTraceData lt;
+			LineTrace(hce_snipeAng, hce_maxRange, hce_snipePit, TRF_THRUSPECIES | TRF_THRUACTORS, gz, hce_gunOffset.x, 0, lt);
+			vector3 to = lt.HitType != TRACE_HitNone ? lt.HitLocation : from + (cos(hce_snipeAng) * cos(hce_snipePit), sin(hce_snipeAng) * cos(hce_snipePit), -sin(hce_snipePit)) * hce_maxRange;
+			HCE_AimLaser(from, to);
+		}
+		if(--hce_snipeTics > 0) return true;
+		hce_snipeReady = true; hce_snipeUntil = level.maptime + 2;      // (the round: down the line it held)
+		return false;
+	}
+
 	// hce_burstpause CVar: >1 = longer pauses between bursts (easier)
 	static double HCE_PauseScale()
 	{
@@ -6461,13 +7400,16 @@ class HCES_EnemyBase : Actor abstract
 	// Halo 2's beam rifle, the way HaloDoom's behaves: a held purple beam that cooks whatever it stays on. Each burst
 	// is ~1 s of beam (one trace a tic); the damage climbs while it holds the same target (to 3x in half a second)
 	// and resets when it slips off. Between bursts the rifle cools down. The aim is the API's slow-tracking aim
-	// point, so strafing drags the beam off you.
+	// point, and the rifle itself turns toward it only so fast, so strafing drags the beam off you.
 	// Each burst opens with ~0.9 s of aiming: a purple sniper glint flashes at the rifle and a thin, harmless
 	// targeting laser runs to where it's aiming; then the beam fires, drawn with HaloDoom Evolved's own beam rifle
 	// laser (the purple beam with its pink core, fading and spreading when it stops).
 	Actor hce_beamVictim;
 	double hce_beamRamp;
 	const HCE_BEAM_AIM = 30;
+	const HCE_BEAM_AIM_TURN = 2.5;      // degrees a tic the rifle turns as it takes aim
+	const HCE_BEAM_TURN = 0.75;         // and with the beam on
+	double hce_beamAng, hce_beamPit;
 	// One tic of the Halo 2 beam rifle burst: the first HCE_BEAM_AIM tics are a glint and a targeting laser, then a held
 	// beam traced to hce_maxRange doing 3 x ramp (to 3x after half a second on the same victim, reset off it) scaled by
 	// HCE_DamageScale. To change the aim-up, edit HCE_BEAM_AIM; the damage, the 3.0 and the 2.0 / 17 ramp.
@@ -6480,6 +7422,18 @@ class HCES_EnemyBase : Actor abstract
 		vector3 diff = level.Vec3Diff(from, ap);
 		double ang = atan2(diff.y, diff.x);
 		double pit = -atan2(diff.z, diff.xy.Length());
+		// (the rifle turns only so fast: HCE_BEAM_AIM_TURN degrees a tic while it takes aim, HCE_BEAM_TURN once the
+		// beam is on, so a target that keeps moving walks out of it and the beam has to be brought back onto him. It
+		// was laid on the aim point afresh every tic and never left him: the user's "The beam rifle sniper is way too
+		// accurate, and unfun to fight against")
+		if(hce_burstShot == 0) { hce_beamAng = ang; hce_beamPit = pit; }
+		else
+		{
+			double lim = hce_burstShot < HCE_BEAM_AIM ? HCE_BEAM_AIM_TURN : HCE_BEAM_TURN;
+			hce_beamAng += clamp(DeltaAngle(hce_beamAng, ang), -lim, lim);
+			hce_beamPit += clamp(pit - hce_beamPit, -lim * 0.6, lim * 0.6);
+		}
+		ang = hce_beamAng; pit = hce_beamPit;
 		FLineTraceData lt;
 		LineTrace(ang, hce_maxRange, pit, TRF_THRUSPECIES, gz, hce_gunOffset.x, 0, lt);
 		vector3 to = lt.HitType != TRACE_HitNone ? lt.HitLocation : from + (cos(ang) * cos(pit), sin(ang) * cos(pit), -sin(pit)) * hce_maxRange;
@@ -6491,6 +7445,7 @@ class HCES_EnemyBase : Actor abstract
 			HCE_SniperGlint(level.Vec3Diff(pos, from), hce_burstShot);
 			if(len >= 1) HCE_AimLaser(from, to);                          // the targeting laser
 			if(hce_burstShot == HCE_BEAM_AIM - 1 && hce_fireSound.Length() > 0) A_StartSound(hce_fireSound, CHAN_WEAPON, CHANF_LOOPING, 0.8);
+			if(hce_burstShot == HCE_BEAM_AIM - 1) HCE_FarLayer();
 			hce_burstShot++;
 			return;
 		}
@@ -6590,7 +7545,7 @@ class HCES_EnemyBase : Actor abstract
 		{
 			let shot = HCE_FireMuzzle(pc,
 				DeltaAngle(angle, aAng) + frandom(-1.5, 1.5), DeltaAngle(pitch, aPit) + frandom(-1.5, 1.5));
-			HCE_ScaleShot(shot);
+			shot = HCE_ScaleShot(shot);
 		}
 		HCE_PlayFireSound(false);
 		if(HCE_HasAnim(HCE_A_FIRE)) HCE_Play(HCE_A_FIRE, false, true, 2);
@@ -6606,14 +7561,16 @@ class HCES_EnemyBase : Actor abstract
 	virtual void HCE_FireShot(bool special = false)
 	{
 		if(!target) return;
-		hce_pcShots++;
+		// (a beam is one shot, however many tics it is held: counted a tic each, a beam rifle sniper was off to a new
+		// perch three to six tics into its aim, and never fired)
+		if(hce_projectile != 'HCE_H2BeamShot' || hce_burstShot == 0) hce_pcShots++;
 		if(level.maptime >= hce_gunfireTic) { hce_gunfireTic = level.maptime + 35 * 2; HCE_GunfireHeard(); }
 		if(bHCE_Beam) { HCE_FireBeam(); return; }
 		if(hce_projectile == 'HCE_H2BeamShot') { HCE_FireBeamRifle(); return; }
 		class<Actor> pc = (class<Actor>)(hce_projectile);
 		if(!pc) return;
 		// legacy mode rolls the overcharge per shot
-		if(!special && hce_patShotsMax <= 0) special = hce_specialFire > 0 && frandom(0, 1) < hce_specialChance * HCE_D(HCE_D_OVERCHARGE);
+		if(!special && hce_patShotsMax <= 0) special = hce_specialFire > 0 && HCE_SpecialNow() && frandom(0, 1) < hce_specialChance * HCE_D(HCE_D_OVERCHARGE);
 		int n = max(1, hce_projectilesPerShot);
 		if(special)
 		{
@@ -6624,13 +7581,13 @@ class HCES_EnemyBase : Actor abstract
 		}
 		double err = HCE_ShotError();
 		vector3 mz = HCE_Muzzle();
-		vector3 from = pos + (0, 0, height * 0.5 + mz.z);
+		vector3 from = hce_fireFromSet ? hce_fireFrom : pos + (0, 0, height * 0.5 + mz.z);
 		if(bHCE_Lobbed)
 		{
 			// gravity projectiles: ballistic arc to where the target will be
 			for(int i = 0; i < n; i++)
 			{
-				let g = Spawn(pc, Vec3Angle(hce_gunOffset.x, angle, height * 0.5 + hce_gunOffset.z), ALLOW_REPLACE);
+				let g = Spawn(pc, hce_fireFromSet ? hce_fireFrom : Vec3Angle(hce_gunOffset.x, angle, height * 0.5 + hce_gunOffset.z), ALLOW_REPLACE);
 				if(!g) continue;
 				g.target = self;
 				if(!HCE_LobAt(g, g.pos, 40 + 30 * i + err * 6)) { g.Destroy(); continue; }   // would stick to the ceiling
@@ -6644,11 +7601,12 @@ class HCES_EnemyBase : Actor abstract
 			vector3 diff = level.Vec3Diff(from, aimPos);
 			double aAng = atan2(diff.y, diff.x);
 			double aPit = -atan2(diff.z, diff.xy.Length());
+			if(level.maptime <= hce_snipeUntil) { aAng = hce_snipeAng; aPit = hce_snipePit; }      // (a sniper's round: down the line it held, HCE_Sniping)
 			for(int i = 0; i < n; i++)
 			{
 				let shot = HCE_FireMuzzle(pc,
 					DeltaAngle(angle, aAng) + frandom(-err, err), DeltaAngle(pitch, aPit) + frandom(-err, err));
-				HCE_ScaleShot(shot);
+				shot = HCE_ScaleShot(shot);
 				// a round that drops: aimed up into an arc (not HDE's flames: they fly straight on their own heading, and
 				// lifted into an arc they went up at 45 degrees, over the target's head)
 				if(shot && !shot.bNOGRAVITY && !(shot is 'HCES_Flame')) HCE_BallisticAim(shot, err);
@@ -6844,6 +7802,8 @@ class HCES_EnemyBase : Actor abstract
 		if(HCE_TrueAim()) return err;
 		bool isAuto = hce_patShotsMax >= 4 || hce_burstMax > 0.5;
 		err = max(err, isAuto ? 2.5 : 1.2) * HCE_SpreadScale() * HCE_D(HCE_D_PROJ_ERROR);   // automatics: no laser-accurate tags
+		// on the move, wider (the user's "Accuracy penalty while moving"): up to 1.75 times at a full run
+		if(hce_runSpeed > 0) err *= 1.0 + 0.75 * min(1.0, vel.xy.Length() / hce_runSpeed);
 		if(isAuto) err *= min(2.0, 1.0 + 0.12 * hce_burstShot);            // automatic bloom
 		hce_burstShot++;
 		return err;
@@ -6902,6 +7862,7 @@ class HCES_EnemyBase : Actor abstract
 	{
 		if(hce_barrel && hce_barrel.health > 0 && level.maptime < hce_barrelUntil && !bHCE_Beam)
 			return hce_barrel.pos + (0, 0, hce_barrel.height * 0.5);      // the barrel beside the target
+		if(!hce_canSee && HCE_BlindFire()) return hce_lastKnown + (0, 0, target.height * 0.55);   // (suppressing his last seen spot)
 		double t = min(35.0, Distance3D(target) / max(4.0, hce_projSpeed));
 		double lead = HCE_TrueAim() ? hce_leadFraction : min(1.0, hce_leadFraction * 0.5 + HCE_D(HCE_D_LEADING));
 		vector3 want = target.pos + (0, 0, target.height * 0.55) + target.vel * t * lead;
@@ -6926,8 +7887,56 @@ class HCES_EnemyBase : Actor abstract
 
 	// Plays the shot's sound: the special sound for an overcharge, else the fire sound plus its bass layer. Nothing for a
 	// looping-fire gun (HCE_UpdatePattern runs its loop).
+	// ---- the guns' far layers (the user's "NPCs should use the far layers that have been implemented in the multiplayer
+	// packs"): with HDE-Maps loaded, a shot is heard from far off as a Spartan's is there (its zscript/farsounds.zsc:
+	// HDE's own distant recordings, hdemp/far/<gun>). The gun's far layer plays at the shooter, carrying far, faded in
+	// with the listener's distance: nothing within 700 units, all of it from 2200 (its FAR_NEAR, FAR_FULL, FAR_ATTN).
+	// Which layer: by the gun it would drop, else by what it fires (a Hunter's cannon the fuel rod gun's, a Gorgon's
+	// needles the Needler's); none known, none. The volume is worked out for this machine's own view, which is safe in
+	// a net game: a sound changes nothing in the game.
+	Name hce_farFor, hce_farProj; String hce_farSnd; int hce_farTic;
+	void HCE_FarLayer(bool special = false)
+	{
+		if(!HCE_MPLoaded() || level.maptime - hce_farTic < 2) return;
+		if(hce_farFor != hce_dropWeapon || hce_farProj != hce_projectile)
+		{
+			hce_farFor = hce_dropWeapon; hce_farProj = hce_projectile; hce_farSnd = "";
+			static const String KEY[] = { "ma5b", "assaultrifle", "ma37", "battlerifle", "beamrifle", "h2beamshot", "binaryrifle", "boltshot", "bulldog",
+				"pulsecarbine", "carbine", "commando", "dmr", "fuelrod", "gpmg", "grenadelauncher", "40mm", "lightrifle", "magnum", "pistolbullet",
+				"needlerjavelin", "ballista", "needle", "plasmacaster", "plasmapistol", "plasmarifle", "locustplasma", "rocket", "smg", "scattershot",
+				"dblshotgun", "shotgun", "sidekick", "sniper", "spiker", "stanchion", "arbullet" };
+			static const String FAR[] = { "ar", "ar", "ar", "br", "beam", "beam", "binary", "boltshot", "bulldog",
+				"pulse", "carbine", "commando", "dmr", "fuelrod", "gpmg", "gl", "gl", "lr", "magnum", "magnum",
+				"javelin", "javelin", "needler", "caster", "pp", "pr", "pr", "rl", "smg", "scatter",
+				"db", "shotgun", "sidekick", "sniper", "spiker", "stanchion", "ar" };
+			for(int pass = 0; pass < 2 && hce_farSnd == ""; pass++)
+			{
+				String w = String.Format("%s", pass ? hce_projectile : hce_dropWeapon); w = w.MakeLower();
+				if(w == "none" || w == "") continue;
+				for(int i = 0; i < KEY.Size(); i++) if(w.IndexOf(KEY[i]) >= 0) { hce_farSnd = "hdemp/far/" .. FAR[i]; break; }
+			}
+		}
+		if(hce_farSnd == "") return;
+		let cam = players[consoleplayer].camera; if(!cam) return;
+		double v = clamp((cam.Distance3D(self) - 700) / 1500.0, 0, 1);
+		if(v <= 0.01) return;
+		hce_farTic = level.maptime;
+		String snd = hce_farSnd;
+		if(special && (snd == "hdemp/far/pp" || snd == "hdemp/far/caster")) snd = snd .. "charge";      // (an overcharge has its own)
+		A_StartSound(snd, CHAN_AUTO, CHANF_OVERLAP, v, 0.2);
+		let dbg = CVar.FindCVar("hdemp_botdebug"); if(dbg && dbg.GetInt() >= 2) Console.Printf("HCEFAR %d %s %s vol %.2f", level.maptime, GetClassName(), snd, v);      // (HDE-Maps' own switch for its far layers' log)
+	}
+	// one far layer by name (hdemp/far/<far>), for a gun that is not its hand's (the Locust's and the Gorgon's side guns)
+	void HCE_FarSound(String far)
+	{
+		if(far == "" || !HCE_MPLoaded()) return;
+		let cam = players[consoleplayer].camera; if(!cam) return;
+		double v = clamp((cam.Distance3D(self) - 700) / 1500.0, 0, 1);
+		if(v > 0.01) A_StartSound("hdemp/far/" .. far, CHAN_AUTO, CHANF_OVERLAP, v, 0.2);
+	}
 	void HCE_PlayFireSound(bool special)
 	{
+		HCE_FarLayer(special);
 		if(hce_fireLoop) return;
 		if(special && hce_specialSound.Length() > 0) { A_StartSound(hce_specialSound, CHAN_WEAPON, CHANF_OVERLAP, 1.0); return; }
 		if(hce_fireSound.Length() > 0) A_StartSound(hce_fireSound, CHAN_WEAPON, CHANF_OVERLAP, 0.85);
@@ -7016,7 +8025,30 @@ class HCES_EnemyBase : Actor abstract
 			HCE_StartPanic();
 			hce_stuckRunUntil = level.maptime + 35 * 4;
 		}
+		// (a Marine stuck: away from his squad and the player, not into them; the user's "the marine's sense of
+		// self preservation")
+		if(hce_team == HCE_TEAM_HUMAN) { hce_stuckAwayUntil = level.maptime + 35 * 3; HCE_StopFireLoop(); hce_shotsLeft = 0; }
 		HCE_Say('Stuck', 1.0, 35 * 2, true);
+	}
+	int hce_stuckAwayUntil;
+	// running off on his own with a grenade stuck to him: away from the friends and players near him (true: this tic
+	// taken), past them all, or straight on where none are near
+	bool HCE_StuckAwayTick()
+	{
+		if(health <= 0 || level.maptime >= hce_stuckAwayUntil) return false;
+		Vector2 push = (0, 0); int n = 0;
+		let it = BlockThingsIterator.Create(self, 640);
+		while(it.Next())
+		{
+			let a = it.thing; if(!a || a == self || a.health <= 0 || !(a.player || (a.bISMONSTER && HCE_IsFriendOf(a)))) continue;
+			Vector2 d = pos.xy - a.pos.xy; double l = d.Length(); if(l < 1) d = AngleToVector(angle); else d /= l;
+			push += d * (640 - min(l, 640)); n++;
+		}
+		double away = n ? VectorAngle(push.x, push.y) : angle;
+		if(!HCE_Move(HCE_PickHeading(away + frandom(-15, 15), away), hce_runSpeed)) return false;
+		A_SetAngle(hce_moveAngle, SPF_INTERPOLATE);
+		HCE_Play(HCE_HasAnim(HCE_A_FLEE) ? HCE_A_FLEE : HCE_A_MOVE_F);
+		return true;
 	}
 	int hce_stuckRunUntil;               // stuck with a plasma grenade: running to the nearest friend until then
 
@@ -7037,10 +8069,49 @@ class HCES_EnemyBase : Actor abstract
 
 	// actv.ranged_combat.weapon_damage_modifier, hce_enemydamage and the hce_nerf_projectiles nerf. Only what an enemy fires or
 	// throws is scaled (bullets, plasma, needles, rockets, grenades and their blasts); melee is untouched.
-	void HCE_ScaleShot(Actor shot, bool thrown = false)
+	Actor HCE_ScaleShot(Actor shot, bool thrown = false)
 	{
 		double m = (thrown || hce_damageMod <= 0 ? 1.0 : hce_damageMod) * (bFRIENDLY ? 1.0 : HCE_DamageScale());   // allies keep full damage
 		HCE_ScaleProjectile(shot, m);
+		return HCE_MPShot(shot);
+	}
+	// The multiplayer's own shots (HDE Maps, "Halo Doom Multiplayer": the user's "the halo npcs should use the same
+	// projectiles as the multiplayer"). Found by name: without that pack every shot is as it was. With it, as it is fired:
+	//   - its plasma rifle, plasma pistol, Pulse Carbine and charged bolts (HDEMP_RifleBolt and the rest, in place of HDE's)
+	//     for an enemy's (subclasses of HDE's), keeping the enemy's own damage (scaled already), speed, shooter and homing;
+	//   - its Plasma Caster's sticky shot (HDEMP_PlasmaCasterProj), its blast scaled there as the enemy's was;
+	//   - the Sentinels' Forerunner guns as a Spartan's fire them: the Light Rifle's and the Binary Rifle's beams (HDE's
+	//     own, LSR_LightRifle, LSR_BinaryRifle, each with its white core, along the line the bolt was fired on, its hit
+	//     the enemy's damage), the Scattershot's slugs (the pack's HDEMP_ScatterPurple). The Suppressor, the Enforcers'
+	//     needles, the Compilers' bolts and the mortar have no gun of their own there and stay as they are.
+	//   (the needles' and the Spiker's spikes' speed: the pack's own, HDEMP_Balance.Spawned)
+	static bool HCE_MPLoaded() { static const Name MPB[] = { 'HDEMP_RifleBolt' }; return (class<Actor>)(MPB[0]) != null; }
+	static Actor HCE_MPShot(Actor shot)
+	{
+		if(!shot || !HCE_MPLoaded()) return shot;
+		if(shot is "HCE_LocustPlasma") return shot;      // (the Locust Major's red bolts: a gun of its own, no Spartan's)
+		double dmg = 0, edmg = 0;
+		let hp = HCES_Projectile(shot); let sp = HCES_SlowProjectile(shot);
+		if(hp) { dmg = hp.truedamage; edmg = hp.explode_dmg; } else if(sp) { dmg = sp.truedamage; edmg = sp.explode_dmg; }
+		// (the beams: the Standalone's Light Rifle and Binary Rifle bolts draw their own, hces_mpfx.zsc)
+		static const Name HDE[] = { 'HCES_PulseCarbineProj', 'HCES_ChargedPlasma', 'HCES_PlasmaRifleBolt', 'HCES_PlasmaPistolBolt', 'HCES_PlasmaCasterProj', 'HCE_ScattershotBolt' };
+		static const Name MP[] = { 'HDEMP_CarbineBolt', 'HDEMP_ChargedBolt', 'HDEMP_RifleBolt', 'HDEMP_PistolBolt', 'HDEMP_PlasmaCasterProj', 'HDEMP_ScatterPurple' };
+		for(int k = 0; k < HDE.Size(); k++)
+		{
+			class<Actor> base = (class<Actor>)(HDE[k]);
+			if(!base || !(shot is base)) continue;
+			class<Actor> mp = (class<Actor>)(MP[k]);
+			if(!mp || shot is mp) return shot;
+			let b = Actor.Spawn(mp, shot.pos, NO_REPLACE);
+			if(!b) return shot;
+			b.target = shot.target; b.tracer = shot.tracer; b.angle = shot.angle; b.pitch = shot.pitch; b.vel = shot.vel; b.DamageMultiply = shot.DamageMultiply;
+			let bh = HCES_Projectile(b); let bs = HCES_SlowProjectile(b);
+			if(bh && (hp || sp)) { bh.truedamage = dmg; bh.explode_dmg = edmg; }
+			if(bs && (hp || sp)) { bs.truedamage = dmg; bs.explode_dmg = edmg; }
+			shot.Destroy();
+			return b;
+		}
+		return shot;
 	}
 
 	// Multiplies a projectile's damage by m: DamageMultiply for the pack's subclasses, truedamage / explode_dmg on Halo
@@ -7117,9 +8188,10 @@ class HCES_EnemyBase : Actor abstract
 		// where this unit's friends have been dying (a danger zone) gets them twice as often.
 		let tr = HCE_MissileTracker.Get();
 		bool zone = !bFRIENDLY && tr && tr.DangerAt(target.pos.xy, hce_team);
-		hce_grenadeTics = int(35 * frandom(6, 10) * HCE_GrenadeScale() * HCE_D(HCE_D_GRENADE_TIMER) * (zone ? 0.5 : 1.0));
+		bool veh = HCE_TargetRides();       // (a vehicle: grenades twice as often)
+		hce_grenadeTics = int(35 * frandom(6, 10) * HCE_GrenadeScale() * HCE_D(HCE_D_GRENADE_TIMER) * (zone || veh ? 0.5 : 1.0));
 		if(dist < max(hce_grenadeMin, HCE_GrenadeSafeDist()) || dist > hce_grenadeMax) return false;
-		if(frandom(0, 1) > hce_grenadeChance * 0.45 * HCE_D(HCE_D_GRENADE_CHANCE) * (zone ? 2.0 : 1.0)) return false;
+		if(frandom(0, 1) > hce_grenadeChance * 0.45 * HCE_D(HCE_D_GRENADE_CHANCE) * (zone ? 2.0 : 1.0) * (veh ? 2.0 : 1.0)) return false;
 		if(!HCE_GrenadeArcClear()) { hce_grenadeTics = 35; return false; }   // low ceiling or a wall in the way: look again in a second
 		if(!HCE_GrenadeSafeAt(target.pos + target.vel * 20)) { hce_grenadeTics = 35; return false; }   // would land on us or a friend
 		hce_grenades--;
@@ -7216,12 +8288,24 @@ class HCES_EnemyBase : Actor abstract
 		double v = shot.vel.Length();
 		if(v < 1 || !target) return;
 		double g = max(0.01, level.gravity * (CurSector ? CurSector.gravity : 1.0) * shot.Gravity * 0.00125);
-		vector3 aim = target.pos + (0, 0, target.height * 0.45);
+		// (a fuel rod, and a rocket, fired at a player is not aimed at the body: it is put on the ground by its target, a little short of him and to
+		// one side or the other, and its blast and its cloud do the work; and it leads him by half. The user's "enemy
+		// npcs with fuel rods should not try to go for direct hits, instead they should try and let spash damage and
+		// the smoke do the work")
+		String sc = shot.GetClassName(); sc = sc.MakeLower(); bool splash = !HCE_TrueAim() && !HCE_TargetRides() && (sc.IndexOf("fuelrod") >= 0 || sc.IndexOf("rocket") >= 0);
+		vector3 base = target.pos + (0, 0, target.height * 0.45); double lead = 1.0;
+		if(splash)
+		{
+			vector2 back = level.Vec2Diff(target.pos.xy, pos.xy); if(back.Length() > 1) back = back.Unit(); else back = (1, 0);
+			vector2 o = back * frandom(30, 80) + (-back.y, back.x) * frandom(-55, 55);
+			base = (target.pos.xy + o, target.floorz + 4); lead = 0.5;
+		}
+		vector3 aim = base;
 		for(int k = 0; k < 2; k++)                                     // lead by the flight time (twice to settle)
 		{
 			vector3 d = level.Vec3Diff(shot.pos, aim);
 			double t = d.xy.Length() / max(1.0, v * 0.8);
-			aim = target.pos + (target.vel.xy * min(t, 70), target.height * 0.45);
+			aim = base + (target.vel.xy * min(t, 70) * lead, 0);
 		}
 		vector3 d = level.Vec3Diff(shot.pos, aim);
 		double dx = d.xy.Length(), dz = d.z;
@@ -7233,6 +8317,34 @@ class HCES_EnemyBase : Actor abstract
 		double yaw = atan2(d.y, d.x) + frandom(-err, err) * 0.5;
 		shot.vel = (cos(yaw) * cos(th), sin(yaw) * cos(th), sin(th)) * v;
 		shot.angle = yaw; shot.pitch = -th;
+	}
+
+	// Would a dropping round of this class, aimed the way HCE_BallisticAim aims it (no error), reach the target
+	// without striking a ledge, a wall or a ceiling on the way? True for rounds that fly straight.
+	bool HCE_ArcOpen(class<Actor> c)
+	{
+		if(!c || !target) return true;
+		let df = GetDefaultByType(c);
+		if(!df || df.bNOGRAVITY || df is 'HCES_Flame' || df.Speed < 1) return true;
+		double v = df.Speed;
+		double g = max(0.01, level.gravity * (CurSector ? CurSector.gravity : 1.0) * df.Gravity * 0.00125);   // (as HCE_BallisticAim has it)
+		vector3 mz = HCE_Muzzle();
+		vector3 from = pos + (0, 0, height * 0.5 + mz.z);
+		vector3 aim = target.pos + (0, 0, target.height * 0.45);
+		for(int k = 0; k < 2; k++)
+		{
+			vector3 d = level.Vec3Diff(from, aim);
+			double t = d.xy.Length() / max(1.0, v * 0.8);
+			aim = target.pos + (target.vel.xy * min(t, 70), target.height * 0.45);
+		}
+		vector3 d = level.Vec3Diff(from, aim);
+		double dx = d.xy.Length(), dz = d.z;
+		if(dx < 48) return true;
+		double v2 = v * v;
+		double disc = v2 * v2 - g * (g * dx * dx + 2 * dz * v2);
+		double th = disc >= 0 ? atan((v2 - sqrt(disc)) / (g * dx)) : 45;
+		double vh = v * cos(th), vz = v * sin(th);
+		return HCE_ArcClear(from, d.xy / dx, vh, vz, g, dx / max(0.1, vh));
 	}
 
 	// Per-tic gravity for a projectile class in a sector (level, sector and class gravity combined); 0.1 for a
@@ -7750,7 +8862,21 @@ class HCES_EnemyBase : Actor abstract
 			Actor g = tr.missiles[gi];
 			if(!g || abs(g.pos.x - pos.x) > 320 || abs(g.pos.y - pos.y) > 320) continue;
 			if(!(g is "HCES_Grenade") && !HCE_IsGrenade(g)) continue;
-			if(g.bNOINTERACTION || Distance3D(g) > 320 || hce_nadeSeen.Find(g) != hce_nadeSeen.Size()) continue;
+			if(g.bNOINTERACTION || Distance3D(g) > 320) continue;
+			if(hce_nadeSeen.Find(g) != hce_nadeSeen.Size())
+			{
+				// (one already seen and still lying armed, a Plasma Caster's shot most of all, which sits two seconds
+				// before it bursts: a Marine keeps clear of it rather than walk back into it, the user's "the
+				// marine's sense of self preservation ... the plasma caster")
+				if(hce_team != HCE_TEAM_HUMAN || g.vel.Length() > 2) continue;
+				String sc = String.Format("%s", g.GetClassName()); sc = sc.MakeLower();
+				double keep = sc.IndexOf("caster") >= 0 ? (sc.IndexOf("cluster") >= 0 ? 300 : 260) : danger;
+				vector3 off = level.Vec3Diff(g.pos, pos);
+				if(off.Length() > keep) continue;
+				hce_nadeRunAngle = HCE_OpenHeading(off.xy.Length() > 1 ? atan2(off.y, off.x) : angle + 180);
+				hce_nadeRunTics = 12;
+				return true;
+			}
 			// the breach's own grenade (thrown through the doorway only when the stack is behind the wall): no
 			// scattering from cover for it
 			let gt = HCES_EnemyBase(g.target);
@@ -7769,8 +8895,13 @@ class HCES_EnemyBase : Actor abstract
 				at = g.pos + g.vel * 8;
 				at.z = max(at.z, g.floorz);
 			}
+			// (a Plasma Caster's shot bursts wider than a grenade, its cluster wider still; a Marine looks out for
+			// them: the user's "the marine's sense of self preservation ... the plasma caster")
+			double reach = danger;
+			String gc = String.Format("%s", g.GetClassName()); gc = gc.MakeLower();
+			if(gc.IndexOf("caster") >= 0) reach = gc.IndexOf("cluster") >= 0 ? 300 : 260;
 			double d = level.Vec3Diff(pos, at).Length();
-			if(d > danger && Distance3D(g) > danger) continue;
+			if(d > reach && Distance3D(g) > reach) continue;
 			// noticing it: how deep inside the vision cone it sits
 			double half = clamp(hce_visionFOV, 60, 300) * 0.5;
 			double rel = abs(DeltaAngle(angle, AngleTo(g)));
@@ -7781,7 +8912,10 @@ class HCES_EnemyBase : Actor abstract
 			else if(Distance3D(g) < radius + 48)
 				chance = 0.04;                                      // right at its feet: it may still catch it
 			if(hce_nadeHeard == g && level.maptime < hce_nadeHeardTics) chance = max(chance, 0.5);
-			chance *= 1.0 + max(0, danger - min(d, Distance3D(g))) / danger * 0.5;   // the closer, the more alarming
+			// (a Marine keeps an eye out: a glowing Plasma Caster shot or a grenade he can see at all, half the time
+			// at least a check; one by his feet, a fifth)
+			if(hce_team == HCE_TEAM_HUMAN) chance = max(chance, CheckSight(g, SF_IGNOREVISIBILITY | SF_IGNOREWATERBOUNDARY) ? 0.5 : Distance3D(g) < radius + 96 ? 0.2 : 0);
+			chance *= 1.0 + max(0, reach - min(d, Distance3D(g))) / reach * 0.5;   // the closer, the more alarming
 			if(frandom(0, 1) >= chance) continue;
 			hce_nadeSeen.Push(g);
 			if(hce_nadeSeen.Size() > 16) hce_nadeSeen.Delete(0);
@@ -7819,7 +8953,7 @@ class HCES_EnemyBase : Actor abstract
 		}
 		if(hce_berserk && frandom(0, 1) < 0.7) return false;         // a berserker mostly ignores it
 		if(level.maptime < hce_nadeDodgeUntil) return false;           // still getting up from the last one
-		hce_nadeDodgeUntil = level.maptime + 35 * 3;
+		hce_nadeDodgeUntil = level.maptime + (hce_team == HCE_TEAM_HUMAN ? 35 * 3 / 2 : 35 * 3);   // (a Marine is up sooner)
 		vector3 aw = level.Vec3Diff(at, pos);
 		double esc = HCE_OpenHeading(aw.xy.Length() > 1 ? atan2(aw.y, aw.x) : angle + 180);
 		double rel = DeltaAngle(angle, esc);
@@ -7852,13 +8986,46 @@ class HCES_EnemyBase : Actor abstract
 		return true;
 	}
 
+	// out of the way of a vehicle bearing down (HDE-Maps', HCE_RideService "dodge"): a dive aside with its dive
+	// animation when it is close, a run aside before that (the grenade dodge's sprint)
+	int hce_vehDodgeUntil;
+	bool hce_runFace;                     // (a run to a vehicle's seat: faces the way it runs, HCE_RideService "run")
+	bool HCE_DodgeVehicle(double esc, bool dive)
+	{
+		if(health <= 0 || hce_ride || bHCE_Flying || hce_diveTics > 0) return false;
+		if(hce_climbTics > 0 || hce_leapState > 0 || hce_jumpState > 0 || hce_spinTics > 0 || hce_peekTics > 0) return false;     // (a climb, a leap, a jump: seen through)
+		// (whatever it was doing, a reload, a throw, a burst, it breaks off: held in it, it stood there and was run down,
+		// a Marine driver's vehicle most of all, the user's "marines should also run or dive out of the way for allied
+		// npc drivers")
+		if(hce_animLock > 0) { hce_animLock = 0; hce_pendingGrenade = 0; hce_pendingMelee = 0; HCE_StopFireLoop(); }
+		if(dive && level.maptime >= hce_vehDodgeUntil && pos.z <= floorz + 2)
+		{
+			double rel = DeltaAngle(angle, esc);
+			int k = rel > 0 ? (HCE_HasAnim(HCE_A_DIVE_L) ? HCE_A_DIVE_L : HCE_A_EVADE_L) : (HCE_HasAnim(HCE_A_DIVE_R) ? HCE_A_DIVE_R : HCE_A_EVADE_R);
+			if(abs(rel) <= 40 && HCE_HasAnim(HCE_A_DIVE_F)) k = HCE_A_DIVE_F;
+			if(HCE_HasAnim(k))
+			{
+				HCE_StopFireLoop(); hce_shotsLeft = 0; hce_burstTics = 0;
+				HCE_PlayLocked(k, 0.8);
+				hce_diveAngle = esc; hce_diveTics = min(20, hce_animLock); hce_diveBoost = 1.6;
+				hce_nadeRunAngle = esc; hce_nadeRunTics = 10;
+				hce_vehDodgeUntil = level.maptime + 35 * 2;
+				return true;
+			}
+		}
+		hce_nadeRunAngle = esc; hce_nadeRunTics = max(hce_nadeRunTics, 20);      // (well clear: the user's "a substantially wider berth")
+		return true;
+	}
+
 	// One tic of the post-dodge sprint: runs at 1.25x run speed along the clearest heading near hce_nadeRunAngle, facing
 	// the target, with the move animation.
 	void HCE_NadeRunTick()
 	{
 		hce_nadeRunTics--;
 		HCE_Move(HCE_PickHeading(hce_nadeRunAngle, target ? AngleTo(target) : hce_nadeRunAngle + 180), hce_runSpeed * 1.25);
-		if(target) HCE_FaceTarget(); else A_SetAngle(hce_moveAngle, SPF_INTERPOLATE);
+		// (on its way to a vehicle's seat it looks where it runs: facing its target it backed toward the vehicle)
+		if(target && !hce_runFace) HCE_FaceTarget(); else A_SetAngle(hce_moveAngle, SPF_INTERPOLATE);
+		if(hce_nadeRunTics <= 0) hce_runFace = false;
 		HCE_PickMoveAnim();
 	}
 
@@ -8287,7 +9454,7 @@ class HCES_EnemyBase : Actor abstract
 		if(HCE_HasAnim(k)) HCE_Play(k, k == HCE_A_DIE_AIR, true, 3, true);
 		else
 		{
-			// a body with no death animation at all (Mercury Rising's Beetle): it stood dead in whatever pose it was
+			// a body with no death animation at all: it stood dead in whatever pose it was
 			// in. It blows apart instead (HCE_ShatterBody): a burst of its blood, the frag blast's flash and shockwave,
 			// and pieces of its shell flung out tumbling
 			HCE_ShatterBody();
@@ -9451,7 +10618,9 @@ class HCES_EnemyBase : Actor abstract
 
 	// a gun to carry: one of its loadouts, or its own gun back (the one its class is built around -- for Johnson
 	// the Stanchion, which no one else takes)
-	bool HCE_CanCarry(Name w) { return w != 'None' && (!hce_offArmLost || HCE_OneHandedGun(w)) && (HCE_LoadoutIndex(w) >= 0 || (hce_hasLoadout && w == default.hce_dropWeapon)); }
+	// (a Marine takes up no auto-cannon, the GPMG, off the ground either: only one placed with it has it)
+	bool HCE_CanCarry(Name w) { return w != 'None' && (!hce_offArmLost || HCE_OneHandedGun(w)) && (HCE_LoadoutIndex(w) >= 0 || (hce_hasLoadout && w == default.hce_dropWeapon)) && (w != 'Halo_GPMG' || w == default.hce_dropWeapon || !HCE_IsMarineClass()); }
+	bool HCE_IsMarineClass() { String cn = GetClassName(); return cn.IndexOf("HCE_Marine") == 0; }
 
 	virtual void HCE_OwnGunBack() {}       // pack classes with a second gun of their own reset it (Johnson's Magnum, Stacker's SMG)
 
@@ -9538,6 +10707,7 @@ class HCES_EnemyBase : Actor abstract
 		if(!it) return;
 		it.bDROPPED = true;
 		it.vel = (frandom(-2, 2), frandom(-2, 2), frandom(2, 4));
+		HCE_DropTimer.Start(it);       // (gone after hce_dropdespawn seconds, untaken)
 	}
 
 	// ------------------------------------------------------------------
@@ -9772,10 +10942,11 @@ class HCES_EnemyBase : Actor abstract
 	// (packs: the body's size, 1 small .. 3 the Enforcer) makes the death a machine's: on the killing hit a pop of
 	// sparks and smoke as it is knocked out of the air (its fall plays on), then where it lands (or 2 s on) it blows
 	// apart: the frag blast's flash (no damage), Halo's metal-chips debris sound, sparks, smoke and pieces of its hull
-	// (its own model, small, tumbling: HCE_LimbGib), and the wreck is gone. To change it, edit HCE_MachineBurst.
+	// (cut from its own model: HCE_Shard, tumbling as HCE_LimbGib), and the wreck is gone. To change it, edit HCE_MachineBurst.
 	int hce_machineWreck;                  // a downed machine's tics since the kill, until it blows apart (0: none)
 	virtual int HCE_MachineSize() { return 0; }
 	virtual bool HCE_MachineFalls() { return true; }    // false: blown apart on the killing hit, no fall first
+	virtual int HCE_MachineWreckAfter() { return 3; }   // tics a downed machine lies on the ground before it blows apart (the Locust: its death's length)
 	virtual Sound HCE_MachineDebrisSound() { return "HCE/Sentinel/Chips"; }
 	void HCE_MachineBurst(bool wreck)
 	{
@@ -9807,13 +10978,9 @@ class HCES_EnemyBase : Actor abstract
 				vector3 at = pos + (frandom(-radius, radius) * 0.4, frandom(-radius, radius) * 0.4, height * frandom(0.2, 0.7));
 				let g = HCE_LimbGib(Spawn("HCE_LimbGib", at, ALLOW_REPLACE));
 				if(!g) continue;
-				g.hce_def = GetClassName(); g.hce_path = HCE_ModelPath(); g.hce_model = HCE_ModelFile(); g.hce_tex = 'None';
-				// its hull (surface 0): a shard of it; one blown apart on the kill (a Geist) in pieces of a size to see,
-				// each one of its surfaces
-				bool big = !HCE_MachineFalls();
-				g.hce_hideAllBut = big ? k % 2 + 1 : 1;
+				g.hce_def = GetClassName(); g.hce_path = HCE_ModelPath(); g.hce_model = HCE_Shard(k); g.hce_tex = 'None';
 				g.hce_rest = 3; g.master = self;
-				g.A_SetScale(big ? frandom(0.25, 0.45) : frandom(0.06, 0.14));
+				g.A_SetScale(frandom(0.8, 1.05));
 				double a = frandom(0, 360), p = frandom(-75, -15);
 				g.vel = (cos(a) * cos(p), sin(a) * cos(p), -sin(p)) * frandom(6, 13);
 				g.HCE_Launch(a, p);
@@ -9824,10 +10991,18 @@ class HCES_EnemyBase : Actor abstract
 		if(hce_shellActor) hce_shellActor.Destroy();
 	}
 
+	// The k-th piece of its hull (any k: they come round again), cut from its own model where it lies (generator/shards.py:
+	// <model>_shard1..8.iqm beside it, one surface, so its MODELDEF's skin is on it): pieces of it, not it made small (the
+	// user's "Why is the debris for things exploding literally just miniature versions of the thing that just exploded?")
+	Name HCE_Shard(int k)
+	{
+		String f = String.Format("%s", HCE_ModelFile());
+		return f.Left(f.Length() - 4) .. String.Format("_shard%d.iqm", k % 8 + 1);
+	}
+
 	// A body with no death animation blows apart: the frag blast's flash, shockwave and sound (HaloDoom Evolved's,
-	// where loaded; no damage), a burst of its blood, and 'pieces' of its shell: its own model at a quarter to
-	// two-fifths size, each showing one of its surfaces, flung out and up tumbling (HCE_LimbGib), to land and lie
-	// there. To change the pieces, edit the 6 and the scale range.
+	// where loaded; no damage), a burst of its blood, and pieces of its shell (HCE_Shard: cut from its own model), flung
+	// out and up tumbling (HCE_LimbGib), to land and lie there. To change the pieces, edit the 6 and the scale range.
 	void HCE_ShatterBody()
 	{
 		hce_gibbed = true; HCE_FeignOver(); hce_brutality += 6;
@@ -9843,17 +11018,160 @@ class HCES_EnemyBase : Actor abstract
 			vector3 at = pos + (frandom(-radius, radius) * 0.4, frandom(-radius, radius) * 0.4, height * frandom(0.3, 0.7));
 			let g = HCE_LimbGib(Spawn("HCE_LimbGib", at, ALLOW_REPLACE));
 			if(!g) continue;
-			g.hce_def = GetClassName(); g.hce_path = HCE_ModelPath(); g.hce_model = HCE_ModelFile(); g.hce_tex = 'None';
-			g.hce_hideAllBut = (k % 4) + 1;                 // one surface of the body each: hull, legs, plates...
+			g.hce_def = GetClassName(); g.hce_path = HCE_ModelPath(); g.hce_model = HCE_Shard(k); g.hce_tex = 'None';
 			g.hce_rest = 6; g.master = self;
-			g.A_SetScale(frandom(0.25, 0.4));
+			g.A_SetScale(frandom(0.8, 1.05));
 			double a = frandom(0, 360), p = frandom(-70, -20);
 			g.vel = (cos(a) * cos(p), sin(a) * cos(p), -sin(p)) * frandom(7, 15);
 			g.HCE_Launch(a, p);
 		}
 	}
 	// the body's own model, for HCE_ShatterBody's pieces: its folder and file (a pack sets them on the class, as
-	// build_pack.py does for the Beetle: models/hce/<Character>/<Character>.iqm); 'None': no pieces, blood only
+	// build_pack.py does for a body without a death: models/hce/<Character>/<Character>.iqm); 'None': no pieces, blood only
+	// ------------------------------------------------------------------
+	// Carried: a dropship's troop bay, a gravity lift (a map that flies the Covenant in: HDE-Maps' Firefight; another
+	// mod asks through hce_core.zsc's HCE_RideService). Held where its carrier puts it, its AI off:
+	//   HCE_RideSeat()      seated: no gravity, nothing hurts, hits or moves it but its carrier, which keeps it at its
+	//                       seat. A model with Halo CE's own seat in the Spirit's bay stands in it (cd-passenger idle:
+	//                       generator/dropship_anims.py); the rest stand as they stand.
+	//   HCE_RideOut()       out: one of Halo CE's two ways out plays (cd-passenger exit%0, %1), the body still at the
+	//                       seat while its model hops out and down; returns its tics (0: no seat of its own, let go at once)
+	//   HCE_RideExit()      where that leaves the body, from the seat as the body faces: forward, left, up (Halo world units)
+	//   HCE_RideTurn()      how far a model stands turned in its seat (the Hunter stands side on in the bay)
+	//   HCE_RideEnd(fall)   on its own again; fall: let go in the air, in its airborne pose till it lands (its landing)
+	// A seat is named: none, Halo CE's seat in the Spirit's bay (the Covenant's four bodies); 'p-riderlf', 'lm', 'rf',
+	// 'rm': Halo CE's Marines' seats on the Pelican's benches (p-rider<seat> idle and exit: sat with the rifle across
+	// the knees, then up and to the bay's door), for the Marines' three bodies.
+	// ------------------------------------------------------------------
+	int hce_ride, hce_rideWay;      // 0 not; 1 seated; 2 on its way out; 3 let go, falling
+	Name hce_rideWant; bool hce_rideWantLoop;      // (the seat's animation it is to be in: back in it after a flinch or a shot)
+	String hce_rideBench;            // (the seat it has: '' the Spirit's, or a Pelican bench's)
+	bool hce_rideSolid, hce_rideShoot, hce_rideGrav;
+	// (the body its model is: Halo CE's own four, by the class its kind is made from)
+	Name HCE_RideBody()
+	{
+		for(class<Object> c = GetClass(); c; c = c.GetParentClass())
+		{
+			Name n = c.GetClassName();
+			if(n == 'HCE_EliteBase' || n == 'HCE_EliteSpecialBase' || n == 'HCE_EliteRifleBase' || n == 'HCE_EliteZealotBase') return 'Elite';      // (the last two: the Digsite add-on's)
+			if(n == 'HCE_GruntBase' || n == 'HCE_GruntSpecOpsBase') return 'Grunt';
+			if(n == 'HCE_JackalBase' || n == 'HCE_JackalMajorBase') return 'Jackal';
+			if(n == 'HCE_HunterBase') return 'Hunter';
+			if(n == 'HCE_MarineBase') return 'Marine';
+		}
+		return 'None';
+	}
+	// (an Elite body's surfaces that are what it holds, first and last: hidden while its hands are a vehicle's. The
+	// Digsite add-on's two bodies carry theirs elsewhere: the carbine's 6 to 10, the Zealot's shield and sword 9 to 11)
+	int, int HCE_RideGunSurfaces()
+	{
+		for(class<Object> c = GetClass(); c; c = c.GetParentClass())
+		{
+			Name n = c.GetClassName();
+			if(n == 'HCE_EliteRifleBase') return 6, 10;
+			if(n == 'HCE_EliteZealotBase') return 9, 11;
+		}
+		return 6, 11;
+	}
+	bool HCE_HasSeat(String seat = "-")
+	{
+		if(seat == "-") seat = hce_rideBench;
+		Name f = HCE_RideBody();
+		if(f == 'Marine') return seat == "p-riderlf" || seat == "p-riderlm" || seat == "p-riderrf" || seat == "p-riderrm";
+		// (the Digsite add-on's two Elite bodies have the Spirit's bay too now: Halo CE's Elite's 'cd-passenger' clips
+		// copied into their models, generator/dig_elite_seats.py)
+		return f != 'None' && seat == "";
+	}
+	double HCE_RideTurn() { return HCE_RideBody() == 'Hunter' ? 90 : 0; }
+	// (a passenger seat's idle a Marine holds his gun in: his own stance's copy of it, 'ride <stance> <clip>', which the
+	// packs' generator/marine_seats.py makes for these clips and every stance his body has; the user's "fix the npc
+	// weapon holding stances for passenger seats")
+	static const String HCE_RIDE_HELD[] = { "warthog_p:rifle:idle", "pelican_p_l05:rifle:idle", "scorpionLF rifle idle" };      // (not the Mongoose's: one hand holds on)
+	void HCE_RideAnim(Name n, bool loop)
+	{
+		String cls = GetClassName();
+		if(cls.IndexOf("HCE_Marine") == 0)
+		{
+			String idle = HCE_AnimName(HCE_A_IDLE);
+			if(idle.Left(6) ~== "stand " && idle.Mid(idle.Length() - 5) ~== " idle")
+				for(int i = 0; i < HCE_RIDE_HELD.Size(); i++) if(n == HCE_RIDE_HELD[i]) { n = "ride " .. idle.Mid(6, idle.Length() - 11) .. " " .. HCE_RIDE_HELD[i]; break; }
+		}
+		hce_applyFrame = 0; hce_animLock = 0; hce_rideWant = n; hce_rideWantLoop = loop;
+		HCE_ApplyAnim(n, 3, loop);
+		hce_curAnim = n; hce_curAnimKind = -1; hce_curLoop = loop; hce_animStartTic = level.maptime;
+	}
+	void HCE_RideSeat(String seat = "")
+	{
+		if(health <= 0) return;
+		hce_rideBench = seat.MakeLower(); hce_rideWant = 'None';
+		if(!hce_ride) { hce_rideSolid = bSOLID; hce_rideShoot = bSHOOTABLE; hce_rideGrav = bNOGRAVITY; }
+		hce_ride = 1; bSOLID = false; bSHOOTABLE = false; bNOGRAVITY = true; vel = (0, 0, 0);
+		target = null; lastheard = null; hce_shotsLeft = 0; HCE_StopFireLoop();
+		hce_nadeRunTics = 0; hce_runFace = false; hce_diveTics = 0; hce_pendingGrenade = 0; hce_pendingMelee = 0;     // (a run to its seat or a dodge left over: on getting out, it ran off along it)
+		if(HCE_HasSeat()) HCE_RideAnim(hce_rideBench != "" ? hce_rideBench .. " idle" : "cd-passenger idle", true);
+		else HCE_Play(HCE_A_IDLE, true, true, 4, true);
+	}
+	int HCE_RideOut()
+	{
+		if(hce_ride != 1 || !HCE_HasSeat()) return 0;
+		hce_ride = 2;
+		if(hce_rideBench != "")
+		{	// (a Pelican bench's: Halo CE's frames, at 30 a second)
+			HCE_RideAnim(hce_rideBench .. " exit", false);
+			int pf = hce_rideBench == "p-riderlf" ? 22 : hce_rideBench == "p-riderlm" ? 40 : hce_rideBench == "p-riderrf" ? 30 : 46;
+			return (pf - 1) * 35 / 30;
+		}
+		hce_rideWay = random[HCERide](0, 1);
+		HCE_RideAnim(hce_rideWay ? 'cd-passenger exit%1' : 'cd-passenger exit%0', false);
+		Name f = HCE_RideBody();
+		// (Halo CE's frames, at 30 a second)
+		int fr = f == 'Elite' ? (hce_rideWay ? 30 : 41) : f == 'Grunt' ? (hce_rideWay ? 44 : 30) : f == 'Hunter' ? (hce_rideWay ? 34 : 30) : (hce_rideWay ? 32 : 44);
+		return (fr - 1) * 35 / 30;
+	}
+	vector3 HCE_RideExit()
+	{
+		Name f = HCE_RideBody(); bool w = hce_rideWay != 0;
+		// (the Pelican's benches: up, and along the bay to its door. Sat, its hips are at the seat; stood at the door they
+		// are a standing Marine's 0.34 over its feet, which is where the body is)
+		if(hce_rideBench == "p-riderlf") return (0.12, -0.38, -0.36);
+		if(hce_rideBench == "p-riderlm") return (0.43, -1.10, -0.42);
+		if(hce_rideBench == "p-riderrf") return (0.25, 0.56, -0.39);
+		if(hce_rideBench == "p-riderrm") return (0.40, 1.00, -0.38);
+		if(f == 'Elite') return w ? (1.37, -0.05, -1.22) : (1.42, -0.02, -1.29);
+		if(f == 'Grunt') return w ? (1.42, -0.01, -1.04) : (1.34, 0, -0.97);
+		if(f == 'Hunter') return w ? (0.07, -1.21, -1.31) : (-0.01, -1.20, -1.24);
+		return w ? (1.15, 0, -1.08) : (1.16, 0.06, -1.15);
+	}
+	void HCE_RideEnd(bool fall)
+	{
+		if(!hce_ride) return;
+		bSOLID = hce_rideSolid; bSHOOTABLE = hce_rideShoot; bNOGRAVITY = hce_rideGrav;
+		hce_ride = (fall && health > 0) ? 3 : 0;
+		hce_curAnimKind = -1;
+		if(hce_ride == 3)
+		{
+			int k = HCE_HasAnim(HCE_A_AIRBORNE) ? HCE_A_AIRBORNE : HCE_HasAnim(HCE_A_LEAP_AIR) ? HCE_A_LEAP_AIR : HCE_A_IDLE;
+			HCE_Play(k, true, true, 4, true);
+		}
+	}
+	// (a tic of it; false: over, its AI goes on)
+	bool HCE_RideTick()
+	{
+		if(health <= 0) { HCE_RideEnd(false); return false; }
+		if(hce_ride < 3)
+		{
+			vel = (0, 0, 0);
+			// (sat: in its seat's animation again after whatever else played: a flinch, a shot from the seat. Its AI is
+			// off, which counts a held animation down: sat, none is held)
+			if(hce_ride == 1 && hce_rideWant != 'None' && hce_curAnim != hce_rideWant) { hce_animLock = 0; HCE_RideAnim(hce_rideWant, hce_rideWantLoop); }
+			return true;
+		}
+		if(pos.z > floorz + 1 && waterlevel < 2 && !bNOGRAVITY) return true;
+		hce_ride = 0;
+		if(HCE_HasAnim(HCE_A_LAND)) HCE_PlayLocked(HCE_A_LAND, 0.5);
+		return false;
+	}
+
 	virtual String HCE_ModelPath() { return ""; }
 	virtual Name HCE_ModelFile() { return 'None'; }
 
@@ -9865,7 +11183,7 @@ class HCES_EnemyBase : Actor abstract
 		if(!hce_corpseInit) HCE_SetUpCorpse();
 		if(hce_gibHideTics > 0 && --hce_gibHideTics == 0) { bInvisible = true; A_SetRenderStyle(0, STYLE_None); }
 		// a downed Sentinel blows apart as it hits the ground (or in the air, 2 s on); not while it derezzes
-		if(hce_machineWreck > 0 && hce_derezSlot == 0 && (++hce_machineWreck > 70 || (hce_machineWreck > 3 && pos.z <= floorz + 4)))
+		if(hce_machineWreck > 0 && hce_derezSlot == 0 && (++hce_machineWreck > max(70, HCE_MachineWreckAfter()) || (hce_machineWreck > HCE_MachineWreckAfter() && pos.z <= floorz + 4)))
 		{
 			hce_machineWreck = 0;
 			HCE_MachineBurst(true);
@@ -10422,6 +11740,11 @@ class HCE_MissileTracker : EventHandler
 	// second it drops dead missiles from the list (grenades stay until they go off).
 	override void WorldTick()
 	{
+		if(!HCE_Prof.On()) { HCE_WorldTickBody(); return; }
+		double t0 = MSTimeF(); HCE_WorldTickBody(); HCE_Prof.Report(GetClassName() .. " WorldTick", t0);
+	}
+	void HCE_WorldTickBody()
+	{
 		for(int i = 0; i < MAXPLAYERS; i++)
 		{
 			if(!playeringame[i] || !players[i].mo) { havePos[i] = false; continue; }
@@ -10802,6 +12125,7 @@ class HCE_PickupResolver play
 {
 	virtual Name WeaponOf(Actor a) { return 'None'; }
 	virtual bool FlashlightOn(Actor p) { return false; }      // HaloDoom Evolved's flashlight (hce_hde.zsc)
+	virtual bool PlayerShielded(Actor p) { return false; }    // HaloDoom Evolved's player shields up (hce_hde.zsc)
 	// HaloDoom Evolved's weapon presets (its game types: halodoom_gametype): whether the preset lets this gun spawn,
 	// and an allowed gun of the same power tier to drop in its place ('None': nothing). Everything is allowed without HDE.
 	virtual bool WeaponAllowed(Name w) { return true; }
@@ -11069,12 +12393,6 @@ class HCE_MapScale : Actor
 	}
 }
 
-// the teleport fog without its sound (a Marine catching up to his player: HCE_TeleportTick)
-class HCE_SilentTeleportFog : TeleportFog
-{
-	override void PostBeginPlay() {}   // (TeleportFog's own sounds misc/teleport)
-}
-
 // ---- fighting styles (HDE Maps' named Covenant warriors, zscript/covbots.zsc there): a token given to an enemy that
 // changes how it fights, once, a couple of tics after it spawns (its own setup done). Given by class name, so a mod
 // needs nothing of this pack to hand one out: GiveInventory("HCE_StyleRusher", 1). Each makes the enemy a named
@@ -11175,6 +12493,45 @@ class HCE_StyleKamikaze : HCE_Style
 	}
 }
 
+// ---- a dropped weapon or grenade left lying goes after hce_dropdespawn seconds (Options > Halo CE AI; 0 never),
+// blinking its last three. HDE swaps a weapon dropped in the world for its pickup (WeaponPickupProxy) a tic or two after
+// it appears, so the timer follows the drop to whatever stands in its place then; taken, it has nothing left to do.
+class HCE_DropTimer : Actor
+{
+	Actor item;
+	int left;
+	Default { +NOINTERACTION +NOBLOCKMAP +NOGRAVITY +NOTONAUTOMAP RenderStyle "None"; }
+	static void Start(Actor it)
+	{
+		CVar cv = CVar.FindCVar("hce_dropdespawn");
+		int secs = cv ? cv.GetInt() : 60;
+		if(!it || secs <= 0) return;
+		let t = HCE_DropTimer(Spawn("HCE_DropTimer", it.pos));
+		if(t) { t.item = it; t.left = secs * TICRATE; }
+	}
+	override void Tick()
+	{
+		if(isFrozen()) return;
+		// (its first tics: the drop replaced by HDE's pickup, adopted where it lies)
+		if((!item || item.bDestroyed) && GetAge() < 8)
+		{
+			let bi = BlockThingsIterator.Create(self, 64);
+			while(bi.Next())
+			{
+				let a = bi.thing;
+				if(a && a != self && a.GetAge() <= GetAge() + 1 && !(a is "HCE_DropTimer") && !a.bISMONSTER && !a.player && a.GetClassName() == "WeaponPickupProxy") { item = a; break; }
+			}
+			return;
+		}
+		let inv = Inventory(item);
+		if(!item || item.bDestroyed || (inv && inv.Owner)) { Destroy(); return; }
+		SetOrigin(item.pos, false);
+		if(--left <= 0) { item.Destroy(); Destroy(); return; }
+		if(left < 3 * TICRATE) item.bInvisible = (left / 4) & 1;
+	}
+	States { Spawn: TNT1 A -1; Stop; }
+}
+
 // ---- where the left hand holds each gun (HCES_EnemyBase.HCE_GripTick). A pack that has bodies to hold guns by
 // has a class of this, written by generator/grip_ik.py from its models (hce_grips_<pack>.zsc): each enemy finds the one
 // that knows its body, and keeps one of its own to ask. The arm itself is put there by HCE_GripReach (hce_grip.zsc),
@@ -11190,4 +12547,89 @@ class HCE_GripTable : Object play
 	virtual Name Gun(Actor a, int rig, int lo) { return 'None'; }            // the gun it holds: loadout lo's (-1: its class's own)
 	virtual bool Find(int rig, Name gun, Name stance) { return false; }      // is the hand moved for this body, gun and stance: the above set
 	virtual void Reach(HCES_EnemyBase e, bool on) {}                     // the arm put there (on), or let go (hce_grip.zsc)
+}
+
+// ---- vehicles' hulls: what a walker walks round. HDE-Maps' vehicles are drawn longer than the box the engine stops
+// a body at (a Kangaroo's nose and tail by 70 units), so the Marines walked into them and stood in them, and
+// HDE-Maps shoved them back out, a step at a time against their own walking: the user's "why does the game need to
+// push them?". It doesn't: each hull is an obstacle to a walker's own steps (HCE_StepTo: no step into one, only out
+// of one), one found inside one walks out of it himself (HCE_HullOut), and the squad's places are never in one
+// (HCE_PlayerSquad.Spot). The hulls are HDE-Maps' own to tell (its HDEMP_HullService, found by name: without it,
+// none), read once a tic: each its middle, its heading, its half length and width, its floor and height.
+class HCE_Hulls : Thinker
+{
+	int tic; transient bool looked; transient Service svc;
+	Array<double> hx, hy, hc, hs, hl, hw, hz, hh, hv;
+	static HCE_Hulls Get()
+	{
+		let it = ThinkerIterator.Create("HCE_Hulls", STAT_STATIC); let h = HCE_Hulls(it.Next());
+		if(!h) { h = new("HCE_Hulls"); h.ChangeStatNum(STAT_STATIC); h.tic = -1; }
+		return h;
+	}
+	int Count()
+	{
+		if(tic == level.maptime) return hx.Size();
+		tic = level.maptime;
+		hx.Clear(); hy.Clear(); hc.Clear(); hs.Clear(); hl.Clear(); hw.Clear(); hz.Clear(); hh.Clear(); hv.Clear();
+		if(!looked) { looked = true; let it = ServiceIterator.Find("HDEMP_HullService"); svc = it ? it.Next() : null; }
+		if(!svc) return 0;
+		int n = svc.GetInt("count");
+		for(int i = 0; i < n; i++)
+		{
+			double ang = svc.GetDouble("hull", "", i * 8 + 2);
+			hx.Push(svc.GetDouble("hull", "", i * 8)); hy.Push(svc.GetDouble("hull", "", i * 8 + 1)); hc.Push(cos(ang)); hs.Push(sin(ang));
+			hl.Push(svc.GetDouble("hull", "", i * 8 + 3)); hw.Push(svc.GetDouble("hull", "", i * 8 + 4));
+			hz.Push(svc.GetDouble("hull", "", i * 8 + 5)); hh.Push(svc.GetDouble("hull", "", i * 8 + 6)); hv.Push(svc.GetDouble("hull", "", i * 8 + 7));
+		}
+		return n;
+	}
+	// the hull p is in (one riding in it), -1 none
+	int Holding(vector2 p, double z)
+	{
+		int n = Count();
+		for(int i = 0; i < n; i++)
+		{
+			if(z > hz[i] + hh[i] + 64 || z < hz[i] - 32) continue;
+			vector2 rel = p - (hx[i], hy[i]);
+			if(abs(rel.x * hc[i] + rel.y * hs[i]) < hl[i] + 24 && abs(-rel.x * hs[i] + rel.y * hc[i]) < hw[i] + 24) return i;
+		}
+		return -1;
+	}
+	// how deep a body (radius r, feet at z, h tall) at p is in a hull grown by r and pad (0: clear of them all), and
+	// the shortest way out of it
+	// (lane: its way as well, that many tics of its going ahead of it, up to 420: a place to stand is not in it)
+	double, vector2 Depth(vector2 p, double r, double z, double h, double pad, double lane = 0)
+	{
+		double best = 0; vector2 way = (0, 0);
+		int n = Count();
+		for(int i = 0; i < n; i++)
+		{
+			if(z > hz[i] + hh[i] + 96 || z + h < hz[i]) continue;      // (stood on top of it is in it: nobody's place is up there)
+			vector2 rel = p - (hx[i], hy[i]);
+			double x = rel.x * hc[i] + rel.y * hs[i], y = -rel.x * hs[i] + rel.y * hc[i];
+			double dx = hl[i] + r + pad - abs(x), dy = hw[i] + r + pad - abs(y);
+			if(lane > 0 && abs(hv[i]) > 1 && dy > 0)
+			{
+				double ext = min(abs(hv[i]) * lane, 420), xs = hv[i] > 0 ? x : -x;
+				if(xs > 0 && xs < hl[i] + r + pad + ext) dx = max(dx, dy + 1);      // (in its way: out to the side)
+			}
+			if(dx <= 0 || dy <= 0) continue;
+			double d = min(dx, dy);
+			if(d > best) { best = d; way = dy <= dx ? (-hs[i], hc[i]) * (y >= 0 ? 1 : -1) : (hc[i], hs[i]) * (x >= 0 ? 1 : -1); }
+		}
+		return best, way;
+	}
+}
+
+// HDE-Maps' performance log (hdemp_perfhud 2, its options' Start performance log): what of this pack took long in a tic
+// is written to it by name, "HCE SLOW ...", so a hitch the log shows as "other mods" or as thinkers names its cause.
+// Nothing is timed with the log off.
+class HCE_Prof
+{
+	clearscope static bool On() { let cv = CVar.FindCVar("hdemp_perfhud"); return cv && cv.GetInt() >= 2; }
+	static void Report(String what, double t0, double over = 4)
+	{
+		double dt = MSTimeF() - t0;
+		if(dt > over) Console.Printf("HCE SLOW %s %.1f ms", what, dt);
+	}
 }

@@ -581,3 +581,100 @@ class HCE_RadarBlip : Actor
 		target = master.target ? null : master;      // shown only while he isn't
 	}
 }
+
+// ---------------------------------------------------------------------------
+// The way in to a carried enemy (enemies_base.zsc: HCE_RideSeat, HCE_RideOut, HCE_RideEnd) for another mod, which knows
+// none of this pack's classes when it is compiled: a Service, found by name (ServiceIterator.Find("HCE_RideService")).
+// Every request's objectArg is the enemy; one that is no enemy of these packs answers "".
+//   GetString("seat")           seated in its carrier (which then keeps it where its seat is, each tic, facing as the seat
+//                         does, turned by the answer's first number: 0, or 90 for one that stands side on in a Spirit's
+//                         bay; its second: 1 if its model has Halo CE's own seat in that bay, 0 if it only stands there)
+//   GetString("out")            on its way out: "tics x y z": how long its way out plays, and where that leaves it from
+//                         its seat as it faces (forward, left, up: map units, at its own size); "0 0 0 0": it has no
+//                         seat of its own and is to be let go at once
+//   GetString("end", "", fall)  on its own again; fall 1: let go in the air, airborne till it lands
+//   GetString("gun", "", show)  its gun in its hand (1) or not (0): a driver's or gunner's seat has its hands
+//   GetString("boards")                  "1": an Elite or a Brute on foot, free to board a vehicle (HCE_Boards)
+//   GetString("dodge", heading, dive)  out of the way of a vehicle bearing down: runs off along heading, or dives
+//                         that way (dive 1, its dive animation); "1" if it went
+//   GetString("run", heading)   on its way to a vehicle's seat: runs on along heading; "1" if it went
+// ---------------------------------------------------------------------------
+class HCE_RideService : Service
+{
+	override String GetString(String request, String stringArg, int intArg, double doubleArg, Object objectArg, Name nameArg)
+	{
+		let e = HCES_EnemyBase(objectArg); if(!e) return "";
+		// (stringArg: the seat's name; none: the Spirit's bay)
+		if(request ~== "seat") { e.HCE_RideSeat(stringArg); return String.Format("%d %d", int(e.HCE_RideTurn()), e.HCE_HasSeat()); }
+		if(request ~== "out")
+		{
+			int t = e.HCE_RideOut(); if(t <= 0) return "0 0 0 0";
+			// (the model's 80 map units to Halo's world unit, 96 up, at the body's own scale)
+			vector3 x = e.HCE_RideExit();
+			return String.Format("%d %.2f %.2f %.2f", t, x.x * 80 * e.scale.x, x.y * 80 * e.scale.x, x.z * 96 * e.scale.y / 1.2);
+		}
+		if(request ~== "end") { e.HCE_RideEnd(intArg != 0); return "1"; }
+		// (its gun in its hand or not: a seat whose hands are the vehicle's, a driver's at the wheel or a gunner's on the
+		// grips, has none; HDE-Maps hides it when one sits there and gives it back as it gets out)
+		// (one sat in a vehicle's seat, hit there through the vehicle's stand-in for it: its own blood, as a hit on it
+		// on foot makes. stringArg "x y z": where the shot came from; intArg: the damage)
+		if(request ~== "bleed")
+		{
+			String sp = HCE_HaloGoreHandler.Species(e); if(sp == "" || intArg <= 0) return "0";
+			Array<String> m; stringArg.Split(m, " ");
+			double was = e.angle;
+			if(m.Size() >= 3) { Vector2 d = level.Vec2Diff(e.pos.xy, (m[0].ToDouble(), m[1].ToDouble())); if(d.Length() > 1) e.angle = VectorAngle(d.x, d.y); }      // (toward the shot, for the gore's own reckoning)
+			double size = clamp(intArg / 22.0, 0.7, 1.7);
+			HCE_HaloGoreHandler.Burst(e, sp, HCE_HaloGoreHandler.WoundPos(e, null, null), null, intArg >= 15 ? 4 : 2, intArg >= 15 ? 4 : 2, size * 1.15);
+			if(intArg >= 15) HCE_HaloGoreHandler.Spray(e, "HCEGore_" .. sp, null, 30, 25);
+			e.angle = was;
+			return "1";
+		}
+		if(request ~== "gun")
+		{
+			// (an Elite's gun is part of its body's model, its surfaces 6 to 11, and most Elites have no HCE_ShowGun of
+			// their own: hidden here, and dressed again as it spawned when it is given back)
+			bool elite = e.HCE_RideBody() == 'Elite';
+			if(elite && intArg) e.HCE_DressSurfaces();
+			e.HCE_ShowGun(intArg != 0);
+			if(elite && !intArg) { int s0, s1; [s0, s1] = e.HCE_RideGunSurfaces(); for(int s = s0; s <= s1; s++) e.HCE_HideSurface(s); }
+			if(intArg && e.hce_hasLoadout) e.HCE_LoadoutVisual(e.hce_loadout); e.HCE_ResumeAnim(); return "1";
+		}
+		// (the Chief's vehicle orders, HDE-Maps': whether it is one of the player's squad, and a shot from its seat at
+		// its target, back in its seat's animation after)
+		// (its squad order and the place it holds: a Marine at the wheel of one of HDE-Maps' vehicles drives there)
+		if(request ~== "order") return String.Format("%d %.1f %.1f %.1f", e.hce_squadOrder, e.hce_holdPos.x, e.hce_holdPos.y, e.hce_holdPos.z);
+		// (its hold spot moved, "x y": off the room HDE-Maps keeps round a vehicle a Marine drives)
+		if(request ~== "hold")
+		{
+			Array<String> xy; stringArg.Split(xy, " "); if(xy.Size() < 2 || e.hce_squadOrder != e.HCE_ORDER_HOLD) return "0";
+			e.HCE_HoldSpot((xy[0].ToDouble(), xy[1].ToDouble()), e.hce_holdFace); return "1";
+		}
+		// (out of the way of one of HDE-Maps' vehicles bearing down on it: stringArg the heading to go, intArg 1 to dive)
+		if(request ~== "dodge") return e.HCE_DodgeVehicle(stringArg.ToDouble(), intArg != 0) ? "1" : "0";
+		// (on its way to a vehicle's seat: runs on along heading, as its own legs take it, not shoved there by HDE-Maps)
+		if(request ~== "run") { if(e.hce_animLock > 0 || !e.HCE_DodgeVehicle(stringArg.ToDouble(), false)) return "0"; e.hce_runFace = true; e.hce_nadeRunTics = min(e.hce_nadeRunTics, 6); return "1"; }
+		if(request ~== "boards") return e.hce_enabled && e.HCE_Boards() && e.hce_animLock <= 0 ? "1" : "0";      // (an Elite or a Brute on foot that would board a vehicle)
+		if(request ~== "squad") return e.hce_enabled && e.health > 0 && e.HCE_InSquad() && !e.hce_betrayed ? "1" : "0";
+		if(request ~== "fire")
+		{
+			if(e.hce_ride != 1 || !e.target || e.target.health <= 0) return "0";
+			// (an explosive gun holds fire at a target nearer than its blast allows: HCE_MinRange: "near")
+			if(e.Distance3D(e.target) < e.HCE_MinRange()) return "near";
+			// (stringArg "x y z": the gun's muzzle where the vehicle has him sitting, his shots from there. From his
+			// standing muzzle, his body's way in his seat, they came out of the air beside him or inside the vehicle)
+			Array<String> m; stringArg.Split(m, " ");
+			if(m.Size() >= 3) { e.hce_fireFrom = (m[0].ToDouble(), m[1].ToDouble(), m[2].ToDouble()); e.hce_fireFromSet = true; }
+			// (no faster from a seat than the gun fires in the player's hands: HCE_GunLimits)
+			e.HCE_GunLimits();
+			if(e.hce_gunTics > 0 && e.hce_gunShotAt > 0 && level.maptime - e.hce_gunShotAt < e.hce_gunTics) { e.hce_fireFromSet = false; return "0"; }
+			e.HCE_FireShot(); e.hce_gunShotAt = level.maptime;
+			e.hce_fireFromSet = false;
+			return "1";
+		}
+		// (and the seat's animation HDE-Maps' vehicle asks for: Halo 2's, h2_marine_seats.py's, by its name; looping
+		// if intArg)
+		if(request ~== "anim") { if(e.hce_ride != 1) return "0"; e.HCE_RideAnim(stringArg, intArg != 0); return "1"; }
+		return "";
+	}
+}

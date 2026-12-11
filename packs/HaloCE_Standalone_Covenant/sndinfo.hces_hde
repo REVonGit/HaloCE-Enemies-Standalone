@@ -378,3 +378,10 @@ HCES/Shield/Explode "sounds/hces/shield/shexp.ogg"
 HCES/Shield/Low "sounds/hces/shield/shlow.ogg"
 $volume HCES/Shield/Low 0.25
 HCES/Shield/Regenerate "sounds/hces/shield/shreg.ogg"
+HCES/Halo/Weapons/Flamer/Weld/RepairEnd "sounds/hces/flamethrower/ft_healingloop_end.ogg"
+HCES/Halo/Weapons/Flamer/Weld/RepairLoop "sounds/hces/flamethrower/ft_healingloop.ogg"
+HCES/Halo/Weapons/Flamer/Weld/Start "sounds/hces/flamethrower/ft_welderstart.ogg"
+HCES/SPIKER_ALT1 "sounds/hces/spiker/spiker_altfire1.ogg"
+HCES/SPIKER_ALT2 "sounds/hces/spiker/spiker_altfire2.ogg"
+HCES/SPIKER_ALT3 "sounds/hces/spiker/spiker_altfire3.ogg"
+$random HCES/Halo/Weapons/Spiker/AltFire { HCES/SPIKER_ALT1 HCES/SPIKER_ALT2 HCES/SPIKER_ALT3 }

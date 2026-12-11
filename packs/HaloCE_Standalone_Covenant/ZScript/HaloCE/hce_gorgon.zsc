@@ -1,0 +1,149 @@
+// ============================================================================
+// hce_gorgon.zsc -- the Gorgon, Halo Wars' cut Covenant walker, among the Revenants' stand-ins.
+//
+// Its body is the Leader Overhaul Mod's (v1.7.1, for Halo Wars: Definitive Edition; generator/gorgon_hw.py converts
+// the mod's model and animations and writes models/hce/Gorgon): two legs under a long shell set with heavy needles.
+// It walks to where it has a line, stands off and fires the Needle Ballista from the middle of its shell (one
+// needle every four seconds or so, warned by its targeting call; the splinters of its blast fly straight), and
+// looses barrages of homing needles (the Needler's, each half
+// again as strong) from the two sides of the shell, five from the left and five from the right, warned by its
+// hunching down and its barrage call a second before, two to three seconds between barrages: a Revenant's homing rockets, the
+// Covenant's way. Cover breaks the needles' track; in the open they find you.
+//
+// A machine as the Locust is (it is one of that class's kind: no blood, no flinching, the Locust's walking sound):
+// killed, it plays its own death and then blows apart. Its voice is its own (REV's lines, the HCE/Gorgon set: alerts,
+// pain, deaths, its targeting call as the warning of its Ballista, and its barrage call as the warning of a barrage).
+//
+// Written by hand (not by build_pack.py): edit it here and in generator/pack/ZScript/HaloCE (repo.json keeps the
+// two the same).
+// ============================================================================
+class HCE_Gorgon : HCE_LocustBase
+{
+	//$Category "Halo CE/Covenant/Gorgon"
+	//$Title "Gorgon"
+	//$Sprite "HU8ZA0"
+	Default
+	{
+		Health 800;      // (it was 350: the user's "gorgon and locuust need a durability buff")
+		Speed 3.5;
+		// (the model stands about 100 high and 70 across its feet)
+		Height 92;
+		Radius 32;
+		Mass 2500;
+		Tag "Gorgon";
+		HCES_EnemyBase.HCE_Type 13;
+		HCES_EnemyBase.HCE_Variant "gorgon";
+		HCES_EnemyBase.HCE_Perception 3200, 140, 3200, 800;
+		HCES_EnemyBase.HCE_Movement 3.50, 3.50, 6;
+		HCES_EnemyBase.HCE_LowWalk 0.00;
+		// (its centre gun: the Needle Ballista, a needle at a time)
+		HCES_EnemyBase.HCE_Weapon "HCE_GorgonBallista", 1, 6.00, 1.00, 2400;
+		HCES_EnemyBase.HCE_ProjectileSpeed 24.3;
+		HCES_EnemyBase.HCE_DamageModifier 0.75;
+		HCES_EnemyBase.HCE_CombatRange 320, 1100;
+		HCES_EnemyBase.HCE_Burst 1.00, 1.50, 2.00, 3.00, 0.30, 0.80;
+		// (the needles leave the shell's front, above the middle of the box)
+		HCES_EnemyBase.HCE_GunOffset (30.0, 0.0, 34.0);
+		HCES_EnemyBase.HCE_SpecialFire 0, 0;
+		HCES_EnemyBase.HCE_Melee 0, 0;
+		HCES_EnemyBase.HCE_Leap 0, 0, 0.00, 6.5;
+		HCES_EnemyBase.HCE_Grenades 0, 0, 0.00, 0.0, 0, 960, 18.7;
+		HCES_EnemyBase.HCE_Panic 0.00, 0.00, 0.0, 0.0;
+		HCES_EnemyBase.HCE_Berserk 0.00, 0.00, 0;
+		HCES_EnemyBase.HCE_Defensive 0.00, 0.00, 0.00, 0.00, 0.00;
+		HCES_EnemyBase.HCE_Feign 0.00, 0.0;
+		HCES_EnemyBase.HCE_Shield 0, 3.0, 4.0;
+		HCES_EnemyBase.HCE_FlyHeight 0;
+		// (the Ballista: one needle, 3.5 to 5 s between)
+		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 3.50, 5.00, 0;
+		HCES_EnemyBase.HCE_Voices "Gorgon";
+		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/NeedlerJavelin/Fire", "", "", "";
+		HCES_EnemyBase.HCE_UnitSounds "", "", "HCE/Gorgon/Death";
+	}
+	// Its side guns (HCE_LocustBase.HCE_SideTick): the needles, from the two sides of its shell, with the Locust's
+	// warning: it hunches and gives its barrage call, then five needles from the left of the shell and five from the
+	// right, four tics apart. Its centre gun, the Ballista, is warned of by its targeting call (HCE_UpdateFiring).
+	override void HCE_SideGuns()
+	{
+		hce_sideShot = "HCE_Needle"; hce_sideShots = 10; hce_sideSwap = 5; hce_sideGap = 4; hce_sideSpread = 2; hce_sideRange = 1400;
+		hce_sideRest = 80; hce_sideSound = "HCE/Gorgon/Needler"; hce_sideFlash = "FF60E0"; hce_sideAt = (30, 14, 78);
+		hce_sideFar = "needler";
+	}
+	override int HCE_MachineSize() { return 2; }
+	override int HCE_MachineWreckAfter() { return 83; }
+	override String HCE_ModelPath() { return "models/hce/Gorgon"; }
+	override Name HCE_ModelFile() { return 'Gorgon.iqm'; }
+	// the IQM's clips (generator/gorgon_hw.py)
+	override Name HCE_AnimName(int kind)
+	{
+		switch(kind)
+		{
+		case HCE_A_IDLE: return 'idle';
+		case HCE_A_ALERT: return 'idle';
+		case HCE_A_MOVE_F: return 'walk';
+		case HCE_A_MOVE_B: return 'walk';
+		case HCE_A_MOVE_L: return 'walk';
+		case HCE_A_MOVE_R: return 'walk';
+		case HCE_A_FLEE: return 'run';
+		case HCE_A_FIRE: return 'fire';
+		case HCE_A_DIE_F: return 'death';
+		}
+		return 'None';
+	}
+	override int HCE_AnimTics(Name anim)
+	{
+		switch(anim)
+		{
+		case 'idle': return 209; case 'walk': return 34; case 'run': return 35; case 'fire': return 41; case 'death': return 86;
+		}
+		return 30;
+	}
+}
+
+// The ranks (the user's "Gorgon has no ranks"), worn on its armour as the Locust's are (skins/gorgon_major.png, red;
+// gorgon_ultra.png, white: generator/gorgon_hw.py): each tougher, its Ballista quicker and its barrages longer.
+// The Major (red): the Ballista every 2.5 to 3.5 s, barrages of fourteen needles (seven a side), 2 to 2.5 s apart.
+class HCE_GorgonMajor : HCE_Gorgon
+{
+	//$Category "Halo CE/Covenant/Gorgon"
+	//$Title "Gorgon Major"
+	//$Sprite "HU8ZA0"
+	Default
+	{
+		Health 1200;
+		Tag "Gorgon Major";
+		HCES_EnemyBase.HCE_Variant "gorgon major";
+		HCES_EnemyBase.HCE_DamageModifier 0.70;
+		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.50, 3.50, 0;
+	}
+	override void HCE_SideGuns()
+	{
+		Super.HCE_SideGuns();
+		hce_sideShots = 14; hce_sideSwap = 7; hce_sideGap = 3; hce_sideRest = 70;
+	}
+}
+// The Ultra (white): the Ballista in pairs (two needles half a second apart, every 3 to 4 s), barrages of sixteen
+// needles (eight a side), 1.7 to 2.2 s apart.
+class HCE_GorgonUltra : HCE_Gorgon
+{
+	//$Category "Halo CE/Covenant/Gorgon"
+	//$Title "Gorgon Ultra"
+	//$Sprite "HU8ZA0"
+	Default
+	{
+		Health 1600;
+		Tag "Gorgon Ultra";
+		HCES_EnemyBase.HCE_Variant "gorgon ultra";
+		HCES_EnemyBase.HCE_DamageModifier 0.60;
+		HCES_EnemyBase.HCE_FirePattern 2, 2, 17, 3.00, 4.00, 0;
+	}
+	override void HCE_SideGuns()
+	{
+		Super.HCE_SideGuns();
+		hce_sideShots = 16; hce_sideSwap = 8; hce_sideGap = 3; hce_sideRest = 60;
+	}
+}
+
+// the Gorgon's Ballista needle (Standalone: the library's needle, hces_lib.zsc; it throws no splinters)
+class HCE_GorgonBallista : HCE_BallistaNeedle {}
+class HCE_GorgonSplinter : HCES_Needle {}

@@ -337,6 +337,7 @@ $random HCE/FloodJuggernaut/Death { HCE/FloodSnd/juggernaut_death/0 HCE/FloodSnd
 $random HCE/FloodJuggernaut/DeathHard { HCE/FloodSnd/juggernaut_death/0 HCE/FloodSnd/juggernaut_death/1 HCE/FloodSnd/juggernaut_death/2 }
 $volume HCE/FloodCarrier/Pop 0.9
 $rolloff HCE/FloodCarrier/Pop 200 1600
+
 // the Flood Jackal and the Flood Wolf (REV's sounds, Raw Assets/Flood Jackal and Raw Assets/Flood blind wolf)
 HCE/FloodSnd/fjackal_hurt/0 "sounds/hce_flood/fjackal_hurt_0.ogg"
 HCE/FloodSnd/fjackal_hurt/1 "sounds/hce_flood/fjackal_hurt_1.ogg"

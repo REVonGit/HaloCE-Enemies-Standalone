@@ -49,11 +49,12 @@ class HCE_ReplaceHandler : EventHandler
 			"HCE_GruntMajorPlasmaPistol*4 HCE_GruntMajorNeedler*3 HCE_GruntMinorNeedler*2 HCE_JackalMinorPlasmaPistol*2 HCE_JackalMajorNeedler*1 HCE_EliteMinorPlasmaRifle*1",
 			"HCE_GruntMajorPlasmaPistol*3 HCE_GruntMajorNeedler*3 HCE_GruntSpecopsNeedler*2 HCE_JackalMinorPlasmaPistol*2 HCE_JackalMajorNeedler*2 HCE_EliteMinorPlasmaRifle*2",
 		// Pinky (melee charger): unarmed Flood combat forms (Ruby's Rebalance's Marine, Armored Marine and shielded Elite
-		// hosts among them), a few with shotguns, and the sword Flood Elite Commander on hard
+		// hosts among them), a few with shotguns, and the sword Flood Elite Commander on hard; now and then, on normal and
+		// hard, Halo Wars' Thrasher form, and the Leader Overhaul Mod's Stalker and Infestor forms
 		"Demon",
-			"HCE_FloodcombatHumanUnarmed*4 HCE_FloodcombatEliteUnarmed*3 HCE_FloodcombatHumanUnarmoredUnarmed*2 HCE_FloodcombatHumanArmoredUnarmed*1 HCE_FloodcombatHumanShotgun*1",
-			"HCE_FloodcombatHumanUnarmed*3 HCE_FloodcombatEliteUnarmed*3 HCE_FloodcombatHumanUnarmoredUnarmed*2 HCE_FloodcombatHumanArmoredUnarmed*2 HCE_FloodcombatEliteMinorUnarmed*1 HCE_FloodcombatHumanShotgun*1 HCE_FloodcombatEliteShotgun*1",
-			"HCE_FloodcombatEliteUnarmed*3 HCE_FloodcombatHumanUnarmed*2 HCE_FloodcombatHumanArmoredUnarmed*2 HCE_FloodcombatEliteMinorUnarmed*2 HCE_FloodcombatEliteMajorUnarmed*1 HCE_FloodcombatEliteShotgun*2 HCE_FloodcombatHumanShotgun*1 HCE_FloodcombatEliteCommanderEnergySword*1",
+			"HCE_FloodcombatHumanUnarmed*4 HCE_FloodcombatEliteUnarmed*3 HCE_FloodcombatHumanUnarmoredUnarmed*2 HCE_FloodcombatHumanArmoredUnarmed*1 HCE_FloodcombatHumanShotgun*1 HCE_FloodStalker*1",
+			"HCE_FloodcombatHumanUnarmed*3 HCE_FloodcombatEliteUnarmed*3 HCE_FloodcombatHumanUnarmoredUnarmed*2 HCE_FloodcombatHumanArmoredUnarmed*2 HCE_FloodcombatEliteMinorUnarmed*1 HCE_FloodcombatHumanShotgun*1 HCE_FloodcombatEliteShotgun*1 HCE_FloodThrasher*1 HCE_FloodStalker*1 HCE_FloodInfestor*1",
+			"HCE_FloodcombatEliteUnarmed*3 HCE_FloodcombatHumanUnarmed*2 HCE_FloodcombatHumanArmoredUnarmed*2 HCE_FloodcombatEliteMinorUnarmed*2 HCE_FloodcombatEliteMajorUnarmed*1 HCE_FloodcombatEliteShotgun*2 HCE_FloodcombatHumanShotgun*1 HCE_FloodcombatEliteCommanderEnergySword*1 HCE_FloodThrasher*2 HCE_FloodStalker*1 HCE_FloodInfestor*1",
 		// Spectre (invisible): Stealth Elites, stealth Flood Elites, sword-wielding Stealth Majors, cloaked Draeth Commanders
 		"Spectre",
 			"HCE_StealthElitePlasmaRifle*5 HCE_FloodcombatEliteStealthUnarmed*2 HCE_StealthEliteMajorPlasmaRifle*1 HCE_DraethCommanderBeamRifleCamo*1",
@@ -64,51 +65,53 @@ class HCE_ReplaceHandler : EventHandler
 		// them); before the Flood is out, the Geists and Constructors alone
 		"LostSoul",         "HCE_Geist*14 HCE_SentinelConstructor*8 HCE_FloodInfection*6 HCE_FloodGrunt*1", "HCE_Geist*14 HCE_SentinelConstructor*7 HCE_FloodInfection*5 HCE_FloodGrunt*1 HCE_SentinelInterceptor*1 HCE_SentinelScout*1", "HCE_Geist*14 HCE_SentinelConstructor*6 HCE_FloodInfection*4 HCE_FloodGrunt*1 HCE_SentinelInterceptor*2 HCE_SentinelScout*2",
 		// Cacodemon (tough flyer): Sentinels of every kind (Galap's and Mercury Rising's among them: the lighter ones early, the Soldiers,
-		// Dragoons and the Brute Sentinel on the harder skills)
+		// Dragoons and the Brute Sentinel on the harder skills); and the Flood's Seeder form
 		"Cacodemon",
-			"HCE_Sentinel*4 HCE_SentinelDefensive*2 HCE_SentinelShielded*1 HCE_SentinelProtector*1 HCE_SentinelGold*1 HCE_SentinelInterceptor*1 HCE_SentinelCrawler*1 HCE_SentinelScout*1 HCE_SentinelCanoneer*1 HCE_SentinelArtillery*1",
-			"HCE_Sentinel*3 HCE_SentinelShielded*2 HCE_SentinelDefensive*2 HCE_SentinelMajor*1 HCE_SentinelEliminator*1 HCE_SentinelEnforcer*1 HCE_SentinelWarden*1 HCE_SentinelLancer*1 HCE_SentinelGoldShielded*1 HCE_SentinelMarauder*1 HCE_SentinelOnyx*1 HCE_SentinelProtector*1 HCE_SentinelCrawler*1 HCE_SentinelScout*1 HCE_SentinelCanoneer*1 HCE_SentinelArtillery*1 HCE_SentinelCompiler*1 HCE_SentinelOmega*1",
-			"HCE_SentinelShielded*3 HCE_SentinelMajor*2 HCE_SentinelShieldedMajor*2 HCE_SentinelEliminator*2 HCE_SentinelEnforcer*2 HCE_Sentinel*1 HCE_SentinelSoldier*1 HCE_SentinelDragoon*1 HCE_SentinelGoldShieldedMajor*1 HCE_SentinelOnyx*1 HCE_SentinelWarden*1 HCE_SentinelLancer*1 HCE_SentinelCanoneer*1 HCE_SentinelArtillery*1 HCE_SentinelCompiler*1 HCE_SentinelOmega*1 HCE_SentinelBrute*1",
+			"HCE_Sentinel*4 HCE_SentinelDefensive*2 HCE_SentinelShielded*1 HCE_SentinelProtector*1 HCE_SentinelGold*1 HCE_SentinelInterceptor*1 HCE_SentinelCrawler*1 HCE_SentinelScout*1 HCE_SentinelCanoneer*1 HCE_SentinelArtillery*1 HCE_FloodSeeder*1",
+			"HCE_Sentinel*3 HCE_SentinelShielded*2 HCE_SentinelDefensive*2 HCE_SentinelMajor*1 HCE_SentinelEliminator*1 HCE_SentinelEnforcer*1 HCE_SentinelWarden*1 HCE_SentinelLancer*1 HCE_SentinelGoldShielded*1 HCE_SentinelMarauder*1 HCE_SentinelOnyx*1 HCE_SentinelProtector*1 HCE_SentinelCrawler*1 HCE_SentinelScout*1 HCE_SentinelCanoneer*1 HCE_SentinelArtillery*1 HCE_SentinelCompiler*1 HCE_SentinelOmega*1 HCE_FloodSeeder*1",
+			"HCE_SentinelShielded*3 HCE_SentinelMajor*2 HCE_SentinelShieldedMajor*2 HCE_SentinelEliminator*2 HCE_SentinelEnforcer*2 HCE_Sentinel*1 HCE_SentinelSoldier*1 HCE_SentinelDragoon*1 HCE_SentinelGoldShieldedMajor*1 HCE_SentinelOnyx*1 HCE_SentinelWarden*1 HCE_SentinelLancer*1 HCE_SentinelCanoneer*1 HCE_SentinelArtillery*1 HCE_SentinelCompiler*1 HCE_SentinelOmega*1 HCE_SentinelBrute*1 HCE_FloodSeeder*1",
 		// Hell Knight: Minor Elites, then Ultra Jackals, fuel-rod Spec-Ops Grunts, Major and Heavy Elites; and Sentinel
-		// Knights (Sentinels pack), more of them and their commanders on the harder skills; and the Draeth
+		// Knights (Sentinels pack), more of them and their commanders on the harder skills; and the Draeth; and on normal and hard the Flood's pure Tank form
 		"HellKnight",
 			"HCE_EliteMinorPlasmaRifle*4 HCE_EliteMinorNeedler*2 HCE_EliteMinorPlasmaRifleRanged*1 HCE_JackalUltraPlasmaRifle*1 HCE_GruntSpecopsFuelRod*1 HCE_SentinelKnightMinorLightRifle*1 HCE_SentinelKnightMinorSuppressor*1 HCE_DraethMinorPlasmaRifle*1",
-			"HCE_EliteMinorPlasmaRifle*4 HCE_EliteMinorNeedler*2 HCE_EliteMinorPlasmaRifleRanged*2 HCE_JackalUltraPlasmaRifle*1 HCE_GruntSpecopsFuelRod*1 HCE_EliteMajorPlasmaRifle*1 HCE_EliteHeavyPlasmaRifle*1 HCE_SentinelKnightMinorLightRifle*1 HCE_SentinelKnightMinorSuppressor*1 HCE_SentinelKnightMinorScattershot*1 HCE_SentinelKnightMajorLightRifle*1 HCE_DraethMajorPlasmaRifle*1 HCE_DraethMajorNeedler*1",
-			"HCE_EliteMinorPlasmaRifle*3 HCE_EliteMinorNeedler*2 HCE_EliteMajorPlasmaRifle*2 HCE_JackalUltraPlasmaRifle*2 HCE_EliteMajorNeedler*1 HCE_GruntSpecopsFuelRod*1 HCE_EliteHeavyPlasmaRifle*1 HCE_EliteHeavyNeedler*1 HCE_EliteHeavyFuelRod*1 HCE_SentinelKnightMajorLightRifle*1 HCE_SentinelKnightMajorScattershot*1 HCE_SentinelKnightMajorBinaryRifle*1 HCE_SentinelKnightCommanderSuppressor*1 HCE_DraethMajorPlasmaRifle*1 HCE_DraethMajorNeedler*1 HCE_DraethCommanderBeamRifle*1 HCE_DraethCommanderFuelRod*1 HCE_DraethZealotPlasmaCaster*1 HCE_DraethMajorFuelRod*1",
-		// Baron (E1M8 boss): Major Elite stand-ins (1.5x health), and on normal and hard now and then the Flood Juggernaut
+			"HCE_EliteMinorPlasmaRifle*4 HCE_EliteMinorNeedler*2 HCE_EliteMinorPlasmaRifleRanged*2 HCE_JackalUltraPlasmaRifle*1 HCE_GruntSpecopsFuelRod*1 HCE_EliteMajorPlasmaRifle*1 HCE_EliteHeavyPlasmaRifle*1 HCE_SentinelKnightMinorLightRifle*1 HCE_SentinelKnightMinorSuppressor*1 HCE_SentinelKnightMinorScattershot*1 HCE_SentinelKnightMajorLightRifle*1 HCE_DraethMajorPlasmaRifle*1 HCE_DraethMajorNeedler*1 HCE_FloodTank*1",
+			"HCE_EliteMinorPlasmaRifle*3 HCE_EliteMinorNeedler*2 HCE_EliteMajorPlasmaRifle*2 HCE_JackalUltraPlasmaRifle*2 HCE_EliteMajorNeedler*1 HCE_GruntSpecopsFuelRod*1 HCE_EliteHeavyPlasmaRifle*1 HCE_EliteHeavyNeedler*1 HCE_EliteHeavyFuelRod*1 HCE_SentinelKnightMajorLightRifle*1 HCE_SentinelKnightMajorScattershot*1 HCE_SentinelKnightMajorBinaryRifle*1 HCE_SentinelKnightCommanderSuppressor*1 HCE_DraethMajorPlasmaRifle*1 HCE_DraethMajorNeedler*1 HCE_DraethCommanderBeamRifle*1 HCE_DraethCommanderFuelRod*1 HCE_DraethZealotPlasmaCaster*1 HCE_DraethMajorFuelRod*1 HCE_FloodTank*1",
+		// Baron (E1M8 boss): Major Elite stand-ins (1.5x health), and on normal and hard now and then the Flood Juggernaut or the Thrasher form
 		"BaronOfHell",
 			"HCE_BossBaronEliteMajorPlasmaRifle*3 HCE_BossBaronEliteMajorNeedler*1",
-			"HCE_BossBaronEliteMajorPlasmaRifle*3 HCE_BossBaronEliteMajorNeedler*1 HCE_BossBaronFloodJuggernaut*1",
-			"HCE_BossBaronEliteMajorPlasmaRifle*2 HCE_BossBaronEliteMajorNeedler*2 HCE_BossBaronFloodJuggernaut*1",
-		// Arachnotron (MAP07 boss): the Artybug, Mercury Rising's Covenant war beast, as its stand-in
+			"HCE_BossBaronEliteMajorPlasmaRifle*3 HCE_BossBaronEliteMajorNeedler*1 HCE_BossBaronFloodJuggernaut*1 HCE_BossBaronFloodThrasher*1",
+			"HCE_BossBaronEliteMajorPlasmaRifle*2 HCE_BossBaronEliteMajorNeedler*2 HCE_BossBaronFloodJuggernaut*1 HCE_BossBaronFloodThrasher*1",
+		// Arachnotron (MAP07 boss): the Locust, Halo Wars' Covenant walker (hce_locust.zsc), as its stand-in; its red Majors
+		// on normal and hard, its white Ultras on hard
 		"Arachnotron",
-			"HCE_BossArachnotronArtybug*1",
-			"HCE_BossArachnotronArtybug*1",
-			"HCE_BossArachnotronArtybug*1",
-		// Pain Elemental (spits Lost Souls): Flood Carrier
-		"PainElemental",    "HCE_Floodcarrier*1", "HCE_Floodcarrier*1", "HCE_Floodcarrier*1",
-		// Revenant (homing rockets): Spec-Ops Grunts and Spec-Ops Elites (homing needles)
+			"HCE_BossArachnotronLocust*1",
+			"HCE_BossArachnotronLocust*3 HCE_BossArachnotronLocustMajor*1",
+			"HCE_BossArachnotronLocust*3 HCE_BossArachnotronLocustMajor*2 HCE_BossArachnotronLocustUltra*1",
+		// Pain Elemental (spits Lost Souls): Halo Wars' Bomber form (it drops infection forms), and the Flood Carrier and the Spawner form
+		"PainElemental",    "HCE_FloodBomber*2 HCE_Floodcarrier*1 HCE_FloodSpawner*1", "HCE_FloodBomber*2 HCE_Floodcarrier*1 HCE_FloodSpawner*1", "HCE_FloodBomber*2 HCE_Floodcarrier*1 HCE_FloodSpawner*1",
+		// Revenant (homing rockets): Spec-Ops Grunts and Spec-Ops Elites (homing needles), and the Flood's pure Ranged form (volleys of bone spikes); and the Gorgon, Halo Wars' cut needle walker (hce_gorgon.zsc), a Major at the middle skill and an Ultra at the top
 		"Revenant",
-			"HCE_GruntSpecopsFuelRod*3 HCE_GruntSpecopsNeedler*2 HCE_EliteSpecopsNeedler*2 HCE_EliteSpecopsPlasmaRifle*1",
-			"HCE_GruntSpecopsFuelRod*3 HCE_EliteSpecopsNeedler*3 HCE_GruntSpecopsNeedler*1 HCE_EliteSpecopsPlasmaRifle*1",
-			"HCE_EliteSpecopsNeedler*3 HCE_GruntSpecopsFuelRod*2 HCE_EliteSpecopsPlasmaRifle*2 HCE_GruntSpecopsNeedler*1",
+			"HCE_GruntSpecopsFuelRod*3 HCE_GruntSpecopsNeedler*2 HCE_EliteSpecopsNeedler*2 HCE_EliteSpecopsPlasmaRifle*1 HCE_FloodRanged*1 HCE_Gorgon*1",
+			"HCE_GruntSpecopsFuelRod*3 HCE_EliteSpecopsNeedler*3 HCE_GruntSpecopsNeedler*1 HCE_EliteSpecopsPlasmaRifle*1 HCE_FloodRanged*1 HCE_GorgonMajor*1",
+			"HCE_EliteSpecopsNeedler*3 HCE_GruntSpecopsFuelRod*2 HCE_EliteSpecopsPlasmaRifle*2 HCE_GruntSpecopsNeedler*1 HCE_FloodRanged*1 HCE_GorgonUltra*1",
 		// Mancubus (fire-spewing artillery, MAP07 boss): Hunter pairs - blue, the red Major (flamethrower), the white Ultra (plasma caster)
 		"Fatso",
 			"HCE_BossFatsoHunter*3 HCE_BossFatsoHunterMajor*2 HCE_BossFatsoHunterUltra*1",
 			"HCE_BossFatsoHunter*2 HCE_BossFatsoHunterMajor*2 HCE_BossFatsoHunterUltra*2",
 			"HCE_BossFatsoHunterMajor*2 HCE_BossFatsoHunterUltra*2 HCE_BossFatsoHunter*2",
-		// Arch-Vile: Elite Commanders with swords, then plasma-rifle Commanders and sword Stealth Majors
+		// Arch-Vile: the Ultra Zealot, energy sword and arm shield (the Digsite enemies'; the user's "make the archvile
+		// the ultra zealot with the sword and shield")
 		"Archvile",
-			"HCE_EliteCommanderEnergySword*3 HCE_EliteCommanderPlasmaRifle*1",
-			"HCE_EliteCommanderEnergySword*3 HCE_EliteCommanderPlasmaRifle*2 HCE_StealthEliteMajorEnergySword*1",
-			"HCE_EliteCommanderEnergySword*2 HCE_EliteCommanderPlasmaRifle*2 HCE_StealthEliteMajorEnergySword*2",
-		// Cyberdemon: Hunter pairs (3x health) - blue, the red Major, the white Ultra
+			"HCE_EliteUltraZealotEnergySword*1",
+			"HCE_EliteUltraZealotEnergySword*1",
+			"HCE_EliteUltraZealotEnergySword*1",
+		// Cyberdemon: Hunter pairs (3x health) - blue, the red Major, the white Ultra; on normal and hard, now and then, the Flood Abomination
 		"Cyberdemon",
 			"HCE_BossCyberdemonHunter*2 HCE_BossCyberdemonHunterMajor*2 HCE_BossCyberdemonHunterUltra*1",
-			"HCE_BossCyberdemonHunter*1 HCE_BossCyberdemonHunterMajor*2 HCE_BossCyberdemonHunterUltra*2",
-			"HCE_BossCyberdemonHunterMajor*2 HCE_BossCyberdemonHunterUltra*2 HCE_BossCyberdemonHunter*1",
+			"HCE_BossCyberdemonHunter*1 HCE_BossCyberdemonHunterMajor*2 HCE_BossCyberdemonHunterUltra*2 HCE_BossCyberdemonFloodAbomination*1",
+			"HCE_BossCyberdemonHunterMajor*2 HCE_BossCyberdemonHunterUltra*2 HCE_BossCyberdemonHunter*1 HCE_BossCyberdemonFloodAbomination*1",
 		// Spider Mastermind: Elite Commander (4x health)
-		"SpiderMastermind", "HCE_BossSpiderEliteCommanderPlasmaRifle*1", "HCE_BossSpiderEliteCommanderPlasmaRifle*1", "HCE_BossSpiderEliteCommanderPlasmaRifle*1",
+		"SpiderMastermind", "HCE_BossSpiderScarab*1", "HCE_BossSpiderScarab*1", "HCE_BossSpiderScarab*1",
 		// Wolfenstein SS (secret levels): armed human Flood forms, with Ruby's Rebalance's Marine, Armored Marine and ODST
 		// hosts, and its shielded Flood Elites and fuel-rod Ultra on hard
 		"WolfensteinSS",
@@ -125,15 +128,20 @@ class HCE_ReplaceHandler : EventHandler
 		"HCE_BossBaronEliteMajorPlasmaRifle", "BaronOfHell",
 		"HCE_BossBaronEliteMajorNeedler", "BaronOfHell",
 		"HCE_BossBaronFloodJuggernaut", "BaronOfHell",
+		"HCE_BossBaronFloodThrasher", "BaronOfHell",
 		"HCE_BossFatsoHunter", "Fatso",
 		"HCE_BossArachnotronEliteSpecopsPlasmaRifle", "Arachnotron",
 		"HCE_BossArachnotronEliteSpecopsNeedler", "Arachnotron",
-		"HCE_BossArachnotronArtybug", "Arachnotron",
+		"HCE_BossArachnotronLocust", "Arachnotron",
+		"HCE_BossArachnotronLocustMajor", "Arachnotron",
+		"HCE_BossArachnotronLocustUltra", "Arachnotron",
 		"HCE_BossCyberdemonHunter", "Cyberdemon",
 		"HCE_BossCyberdemonHunterMajor", "Cyberdemon",
 		"HCE_BossCyberdemonHunterUltra", "Cyberdemon",
+		"HCE_BossCyberdemonFloodAbomination", "Cyberdemon",
 		"HCE_BossFatsoHunterMajor", "Fatso",
 		"HCE_BossFatsoHunterUltra", "Fatso",
+		"HCE_BossSpiderScarab", "SpiderMastermind",
 		"HCE_BossSpiderEliteCommanderPlasmaRifle", "SpiderMastermind"
 	};
 
@@ -540,6 +548,11 @@ class HCE_ReplaceHandler : EventHandler
 	// without counting as a kill
 	override void WorldTick()
 	{
+		if(!HCE_Prof.On()) { HCE_WorldTickBody(); return; }
+		double t0 = MSTimeF(); HCE_WorldTickBody(); HCE_Prof.Report(GetClassName() .. " WorldTick", t0);
+	}
+	void HCE_WorldTickBody()
+	{
 		if(level.maptime % 105 == 52) Cleanup();
 		if(level.maptime % 35 == 17) BodyTimer();
 		if(lateHunters.Size()) PairLateHunters();
@@ -589,7 +602,10 @@ class HCE_SpawnAllHandler : EventHandler
 	//   8 weapon (the nearest one that can use it fetches the gun in the crosshair), 9 press that button (the nearest
 	//   one goes and uses the switch in the crosshair), 10 reload (everyone tops up his magazine), 11 stack up (on
 	//   the door in the crosshair, waiting for the player to go in: HCE_Breach), 12 take position (where the
-	//   crosshair points; a lift: onto its floor), 13 frag and clear (stack up, open the door, a grenade in, then in)
+	//   crosshair points; a lift: onto its floor), 13 frag and clear (stack up, open the door, a grenade in, then in),
+	//   14 get in (the player's vehicle), 15 get out, 16 take vehicle (one drives the one nearby): the vehicles are
+	//   HDE-Maps', which carries these three out (its HDEMP_MarineRides): here, only the Chief's line and the answer;
+	//   17 repair vehicle (each with a flamethrower welds the vehicle in the crosshair: HCE_WeldOrder)
 	// One of the Marines answers, a moment later (HCES_EnemyBase.HCE_AckLater): whoever was given the job, or one
 	// picked at random.
 	// The Master Chief says the order (HCE/Chief/*: the Marines pack's sounds); nothing is printed.
@@ -601,9 +617,7 @@ class HCE_SpawnAllHandler : EventHandler
 	static HCES_EnemyBase LookedAtMarine(PlayerPawn pl)
 	{
 		if(!pl || !pl.player) return null;
-		FLineTraceData d;
-		pl.LineTrace(pl.angle, 2048, pl.pitch, 0, pl.player.viewheight, data: d);
-		let m = HCES_EnemyBase(d.HitActor);
+		let m = HCES_EnemyBase(HCES_EnemyBase.HCE_EyeActor(pl, 2048));      // (from his view: a vehicle's seat's camera)
 		if(!m || !m.hce_enabled || m.health <= 0 || m.hce_team != HCE_TEAM_HUMAN || !m.bFRIENDLY) return null;
 		return m;
 	}
@@ -611,6 +625,11 @@ class HCE_SpawnAllHandler : EventHandler
 	// keeps looked[] up to date: a Marine stays "looked at" for 12 tics after the crosshair leaves him, so the overlay
 	// can fade rather than blink
 	override void WorldTick()
+	{
+		if(!HCE_Prof.On()) { HCE_WorldTickBody(); return; }
+		double t0 = MSTimeF(); HCE_WorldTickBody(); HCE_Prof.Report(GetClassName() .. " WorldTick", t0);
+	}
+	void HCE_WorldTickBody()
 	{
 		for(int i = 0; i < MAXPLAYERS; i++)
 		{
@@ -668,10 +687,11 @@ class HCE_SpawnAllHandler : EventHandler
 	{
 		if(e.Player < 0 || e.Player >= MAXPLAYERS || !playeringame[e.Player] || !players[e.Player].mo) return;
 		let pl = players[e.Player].mo;
-		int o = clamp(e.Args[0], 0, 13);
+		int o = clamp(e.Args[0], 0, 17);
 		static const String line[] = { "HCE/Chief/FollowMe", "HCE/Chief/HoldPosition", "HCE/Chief/Regroup", "HCE/Chief/HoldFire", "HCE/Chief/OpenFire",
 			"HCE/Chief/Focus", "HCE/Chief/Suppress", "HCE/Chief/Medic", "HCE/Chief/Weapon", "HCE/Chief/PressButton",
-			"HCE/Chief/Reload", "HCE/Chief/StackUp", "HCE/Chief/TakePosition", "HCE/Chief/FragClear" };
+			"HCE/Chief/Reload", "HCE/Chief/StackUp", "HCE/Chief/TakePosition", "HCE/Chief/FragClear",
+			"HCE/Chief/GetIn", "HCE/Chief/GetOut", "HCE/Chief/TakeVehicle", "HCE/Chief/RepairVehicle" };
 		Array<HCES_EnemyBase> squad;
 		let it = ThinkerIterator.Create("HCES_EnemyBase");
 		HCES_EnemyBase m;
@@ -684,6 +704,17 @@ class HCE_SpawnAllHandler : EventHandler
 		bool ownAid = o == 7 && pl.pitch >= 50 && !LookedAtMarine(pl);
 		if(ownAid) pl.A_StartSound("HCE/Chief/MedicSelf", 47, CHANF_DEFAULT, 1.0, ATTN_NONE);
 		else if(line[o].Length() > 0) pl.A_StartSound(line[o], 47, CHANF_DEFAULT, 1.0, ATTN_NONE);
+		// (repair vehicle: every one of them with a flamethrower in his hands welds the vehicle HDE-Maps names; one of
+		// them answers)
+		if(o == 17)
+		{
+			let svc = HCES_EnemyBase.HCE_VehService(); let v = svc ? Actor(svc.GetObject("target", "", 0, 0, pl)) : null;
+			Array<HCES_EnemyBase> went;
+			if(v) for(int i = 0; i < squad.Size(); i++) if(squad[i].HCE_WeldOrder(v)) went.Push(squad[i]);
+			if(went.Size()) AckRandom(went);
+			return;
+		}
+		if(o >= 14) { if(HCE_SquadWheel.Vehicles()) AckRandom(squad); return; }
 		if(o == 10)
 		{
 			for(int i = 0; i < squad.Size(); i++) squad[i].HCE_ReloadOrder();
@@ -699,7 +730,8 @@ class HCE_SpawnAllHandler : EventHandler
 		}
 		if(o <= 6)
 		{
-			Actor aimed = pl.AimTarget();
+			Actor aimed = HCES_EnemyBase.HCE_EyeActor(pl, 8192);
+			if(!aimed && (!pl.player.camera || pl.player.camera == pl)) aimed = pl.AimTarget();      // (on foot, the autoaim's pick as before)
 			for(int i = 0; i < squad.Size(); i++) squad[i].HCE_FireOrder(o, aimed);
 			AckRandom(squad);
 			return;
@@ -708,7 +740,7 @@ class HCE_SpawnAllHandler : EventHandler
 		{
 			// the switch in the crosshair: a line with a use special
 			FLineTraceData d;
-			pl.LineTrace(pl.angle, 1536, pl.pitch, TRF_THRUACTORS, pl.player.viewheight, data: d);
+			HCES_EnemyBase.HCE_EyeTrace(pl, 1536, TRF_THRUACTORS, d);
 			Line sw = null; int side = 0;
 			if(d.HitType == TRACE_HitWall && d.HitLine && d.HitLine.special && (d.HitLine.activation & (SPAC_Use | SPAC_UseThrough)))
 			{ sw = d.HitLine; side = d.LineSide; }
@@ -747,7 +779,7 @@ class HCE_SpawnAllHandler : EventHandler
 		}
 		if(squad.Size() == 0) return;
 		FLineTraceData d;
-		pl.LineTrace(pl.angle, 1536, pl.pitch, TRF_THRUACTORS, pl.player.viewheight, data: d);
+		HCES_EnemyBase.HCE_EyeTrace(pl, 1536, TRF_THRUACTORS, d);
 		vector3 at = d.HitLocation;
 		Actor gun = null; double gd = 72;
 		let bi = BlockThingsIterator.CreateFromPos(at.x, at.y, at.z, 0, 72, false);
@@ -782,7 +814,7 @@ class HCE_SpawnAllHandler : EventHandler
 	// leatherneck2). To change what a command includes, edit the name filters in the first loop.
 	override void NetworkProcess(ConsoleEvent e)
 	{
-		if(e.Name == "hce_squad") { SquadOrder(e); return; }
+		if(e.Name == "hce_squad") { double t0 = MSTimeF(); SquadOrder(e); if(HCE_Prof.On()) HCE_Prof.Report(String.Format("squad order %d", e.Args[0]), t0); return; }
 		if(e.Name != "hce_spawnall" && e.Name != "hce_spawnmarines" && e.Name != "hce_spawnmarines2" && e.Name != "hce_spawnodsts"
 			&& e.Name != "hce_spawnsentinels") return;
 		bool sentinels = e.Name == "hce_spawnsentinels";          // reclaimer: only the Sentinels
@@ -877,7 +909,7 @@ class HCE_SpawnAllHandler : EventHandler
 
 // The Master Chief's order wheel. Hold the "Squad: order wheel" key (+hce_wheel), point the mouse at an order and let
 // go to give it (or click; right-click or Escape puts it away; 1-7 pick one straight off). Every squad order is on
-// it, on two pages of seven (Movement, Combat): the mouse wheel turns the page while it is up, and it opens on the
+// it, on pages of seven (Movement, Combat; Vehicle, with HDE-Maps' vehicles): the mouse wheel turns the page while it is up, and it opens on the
 // page last used. All but follow, hold, regroup and weapon also have keys of their own (Options > Customize Controls >
 // Halo CE Squad). While it is
 // up the mouse moves the pointer, not the view, and the fire button gives the order instead of shooting.
@@ -888,15 +920,19 @@ class HCE_SquadWheel : EventHandler
 	ui int wSel;               // the slice under it, -1: none (the middle)
 	ui int wPage;              // the page showing (kept from one opening to the next)
 	const SLICES = 7;          // orders on a page
-	const PAGES = 2;
+	const PAGES = 3;           // (the third, Vehicle, only where there are vehicles to order them into: PageCount())
 	const REACH = 240.0;       // how far the pointer goes
 	const DEAD = 48.0;         // the middle: nothing picked
 
 	// page by page, clockwise from the top: the squad order (HCE_SpawnAllHandler.SquadOrder) and its name; the pages' names
-	static const int ORDER[] = { 0, 2, 1, 12, 11, 13, 9,          4, 3, 5, 6, 10, 7, 8 };
+	static const int ORDER[] = { 0, 2, 1, 12, 11, 13, 9,          4, 3, 5, 6, 10, 7, 8,          14, 15, 16, 17, -1, -1, -1 };
 	static const String LABEL[] = { "Follow", "Regroup", "Hold", "Take position", "Stack up", "Frag and clear", "Button",
-		"Open fire", "Hold fire", "Focus", "Suppress", "Reload", "Medic", "Weapon" };
-	static const String PAGE[] = { "Movement", "Combat" };
+		"Open fire", "Hold fire", "Focus", "Suppress", "Reload", "Medic", "Weapon",
+		"Get in", "Get out", "Take vehicle", "Repair vehicle", "", "", "" };
+	static const String PAGE[] = { "Movement", "Combat", "Vehicle" };
+	// the vehicles the vehicle orders are for: HDE-Maps' (its HDEMP_Vehicle), where it is loaded
+	static clearscope bool Vehicles() { String c = "HDEMP_Vehicle"; return (class<Actor>)(c) != null; }
+	static clearscope int PageCount() { return Vehicles() ? PAGES : PAGES - 1; }
 
 	// the wheel's own (local, ui-side) events from the +hce_wheel key: hce_wheel_open on press, hce_wheel_close on
 	// release (gives whatever is under the pointer), hce_wheel_pick <slice> from the console
@@ -906,14 +942,17 @@ class HCE_SquadWheel : EventHandler
 		{
 			if(gamestate != GS_LEVEL || menuactive != Menu.Off || !players[consoleplayer].mo || players[consoleplayer].health <= 0) return;
 			wOpen = true; wx = wy = 0; wSel = -1;
+			// (a page's own key: open on that page, 1 Movement, 2 Combat, 3 Vehicle; the user's "a quick access key for
+			// each page of the dialogue wheel ... the player doesn't have to scroll to each page in the middle of combat")
+			if(e.Args[0] > 0 && e.Args[0] <= PageCount()) wPage = e.Args[0] - 1;
 		}
 		else if(e.Name == "hce_wheel_close") { if(wOpen) Give(); }
 		else if(e.Name == "hce_wheel_pick")                       // console / tests: the order's place across the pages
 		{
-			int k = clamp(e.Args[0], 0, SLICES * PAGES - 1);
+			int k = clamp(e.Args[0], 0, SLICES * PageCount() - 1);
 			wOpen = true; wPage = k / SLICES; wSel = k % SLICES; Give();
 		}
-		else if(e.Name == "hce_wheel_page" && wOpen) wPage = (wPage + 1) % PAGES;
+		else if(e.Name == "hce_wheel_page" && wOpen) wPage = (wPage + 1) % PageCount();
 	}
 
 	// the Marine add-on's text font: HaloDoom Evolved's HUD font (HaloFont) where it's loaded, else NewSmallFont.
@@ -930,7 +969,7 @@ class HCE_SquadWheel : EventHandler
 	ui void Give()
 	{
 		wOpen = false;
-		if(wSel >= 0 && wSel < SLICES)
+		if(wSel >= 0 && wSel < SLICES && ORDER[wPage * SLICES + wSel] >= 0)
 		{
 			EventHandler.SendNetworkEvent("hce_squad", ORDER[wPage * SLICES + wSel]);
 		}
@@ -958,8 +997,8 @@ class HCE_SquadWheel : EventHandler
 			if(e.KeyScan == InputEvent.Key_Mouse1) { Give(); return true; }
 			if(e.KeyScan == InputEvent.Key_Mouse2 || e.KeyScan == InputEvent.Key_Escape) { wOpen = false; return true; }
 			// the mouse wheel: the other page
-			if(e.KeyScan == InputEvent.Key_MWheelUp) { wPage = (wPage + PAGES - 1) % PAGES; return true; }
-			if(e.KeyScan == InputEvent.Key_MWheelDown) { wPage = (wPage + 1) % PAGES; return true; }
+			if(e.KeyScan == InputEvent.Key_MWheelUp) { wPage = (wPage + PageCount() - 1) % PageCount(); return true; }
+			if(e.KeyScan == InputEvent.Key_MWheelDown) { wPage = (wPage + 1) % PageCount(); return true; }
 			if(e.KeyScan >= 2 && e.KeyScan < 2 + SLICES) { wSel = e.KeyScan - 2; Give(); return true; }     // the 1-7 keys
 		}
 		return false;
@@ -985,6 +1024,7 @@ class HCE_SquadWheel : EventHandler
 		int seg = 6;
 		for(int i = 0; i < SLICES; i++)
 		{
+			if(LABEL[wPage * SLICES + i] == "") continue;      // (a page with fewer orders: no slice there)
 			bool on = i == wSel;
 			double a0 = i * slice - slice / 2 + 2, a1 = i * slice + slice / 2 - 2;    // a small gap between slices
 			for(int k = 0; k < seg; k++)
@@ -1016,9 +1056,9 @@ class HCE_SquadWheel : EventHandler
 			String pn = PAGE[wPage];
 			double ps = 1.2 * sc * fk, pw = f.StringWidth(pn) * ps, ph = f.GetHeight() * ps;
 			Screen.DrawText(f, Font.CR_WHITE, cx - pw / 2, cy - rRing * 0.42 - ph / 2, pn, DTA_ScaleX, ps, DTA_ScaleY, ps, DTA_Alpha, 0.85);
-			for(int k = 0; k < PAGES; k++)
+			for(int k = 0; k < PageCount(); k++)
 			{
-				double dx = cx + (k - (PAGES - 1) / 2.0) * 14 * sc, dy = cy + rRing * 0.42, dr = 3 * sc;
+				double dx = cx + (k - (PageCount() - 1) / 2.0) * 14 * sc, dy = cy + rRing * 0.42, dr = 3 * sc;
 				Screen.Dim(k == wPage ? lit : ring, k == wPage ? 0.9 : 0.4, int(dx - dr), int(dy - dr), int(dr * 2 + 1), int(dr * 2 + 1));
 			}
 			String hint = "Mouse wheel: next page";
@@ -1261,6 +1301,11 @@ class HCE_Encounters : EventHandler
 	// sight within 512, or 640 with the foes down), the fight becomes an ordinary one, the Marines fall in behind that
 	// player, and one of them says thanks (foes down) or calls him over
 	override void WorldTick()
+	{
+		if(!HCE_Prof.On()) { HCE_WorldTickBody(); return; }
+		double t0 = MSTimeF(); HCE_WorldTickBody(); HCE_Prof.Report(GetClassName() .. " WorldTick", t0);
+	}
+	void HCE_WorldTickBody()
 	{
 		if(level.maptime % 17) return;
 		for(int i = 0; i < enc.Size(); i++)

@@ -116,8 +116,14 @@ DoomEdNums
 	30495 = HCE_DroneCaptainMajorNeedler
 	30496 = HCE_DroneCaptainMajorPlasmaRifle
 	30497 = HCE_JackalMajorHelmetPlasmaRifle
-	30509 = HCE_Artybug
+	30509 = HCE_Locust
 	30510 = HCE_Geist
+	30580 = HCE_Scarab
+	30578 = HCE_LocustMajor
+	30590 = HCE_Gorgon
+	30591 = HCE_GorgonMajor
+	30592 = HCE_GorgonUltra
+	30579 = HCE_LocustUltra
 	30511 = HCE_DraethMinorPlasmaRifle
 	30512 = HCE_DraethMajorPlasmaRifle
 	30513 = HCE_DraethMinorNeedler

@@ -448,3 +448,48 @@ Model HCES_Rocket
 	USEACTORPITCH
 	FrameIndex HCEM A 0 0
 }
+
+Model HCE_LocustPlasma
+{
+	Path "models/hces"
+	Model 0 "plasma.md3"
+	Skin 0 "laser.png"
+	Scale 5.0 10.0 10.0
+	USEACTORPITCH
+	USEACTORROLL
+	CORRECTPIXELSTRETCH
+	FrameIndex HCEM A 0 0
+}
+
+Model HCE_LocustShrapnel
+{
+	Path "models/hces"
+	Model 0 "spike_shard.MD3"
+	Skin 0 "spike_shard.png"
+	Scale 4.0 4.0 2.5
+	AngleOffset 90
+	USEACTORPITCH
+	FrameIndex HCEM A 0 0
+}
+
+Model HCE_GorgonBallista
+{
+	Path "models/hces"
+	Model 0 "needle_crystal.MD3"
+	Skin 0 "needle_crystal.png"
+	Scale 4.0 4.0 2.5
+	PITCHFROMMOMENTUM
+	AngleOffset 90
+	FrameIndex HCEM A 0 0
+}
+
+Model HCE_GorgonSplinter
+{
+	Path "models/hces"
+	Model 0 "needle_crystal.MD3"
+	Skin 0 "needle_crystal.png"
+	Scale 4.0 4.0 2.5
+	PITCHFROMMOMENTUM
+	AngleOffset 90
+	FrameIndex HCEM A 0 0
+}

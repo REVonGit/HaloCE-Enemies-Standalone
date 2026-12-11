@@ -15,6 +15,13 @@ alias hce_bestiary "openmenu HCE_Bestiary"
 // The rest stay bindable from the console (bind <key> hce_regroup, and so on)
 alias +hce_wheel "event hce_wheel_open"
 alias -hce_wheel "event hce_wheel_close"
+// (and held open straight on one page: movement, combat, vehicle)
+alias +hce_wheel_move "event hce_wheel_open 1"
+alias -hce_wheel_move "event hce_wheel_close"
+alias +hce_wheel_combat "event hce_wheel_open 2"
+alias -hce_wheel_combat "event hce_wheel_close"
+alias +hce_wheel_vehicle "event hce_wheel_open 3"
+alias -hce_wheel_vehicle "event hce_wheel_close"
 alias hce_follow "netevent hce_squad 0"
 alias hce_hold "netevent hce_squad 1"
 alias hce_regroup "netevent hce_squad 2"
@@ -29,8 +36,15 @@ alias hce_reload "netevent hce_squad 10"
 alias hce_stackup "netevent hce_squad 11"
 alias hce_takeposition "netevent hce_squad 12"
 alias hce_fragclear "netevent hce_squad 13"
+alias hce_getin "netevent hce_squad 14"
+alias hce_getout "netevent hce_squad 15"
+alias hce_takevehicle "netevent hce_squad 16"
+alias hce_repairvehicle "netevent hce_squad 17"
 addkeysection "Halo CE Squad" hce_squad
 addmenukey "Squad: order wheel (hold)" +hce_wheel
+addmenukey "Squad: order wheel, Movement page (hold)" +hce_wheel_move
+addmenukey "Squad: order wheel, Combat page (hold)" +hce_wheel_combat
+addmenukey "Squad: order wheel, Vehicle page (hold)" +hce_wheel_vehicle
 addmenukey "Squad: open fire" hce_openfire
 addmenukey "Squad: hold fire" hce_holdfire
 addmenukey "Squad: focus on my target" hce_focus
@@ -41,6 +55,10 @@ addmenukey "Squad: reload" hce_reload
 addmenukey "Squad: take position there" hce_takeposition
 addmenukey "Squad: stack up on that door" hce_stackup
 addmenukey "Squad: frag and clear" hce_fragclear
+addmenukey "Squad: get in my vehicle" hce_getin
+addmenukey "Squad: get out" hce_getout
+addmenukey "Squad: take that vehicle" hce_takevehicle
+addmenukey "Squad: repair that vehicle" hce_repairvehicle
 
 // the bestiary on a key (Options > Customize Controls > Halo CE Bestiary)
 addkeysection "Halo CE Bestiary" hce_bestiarykeys
