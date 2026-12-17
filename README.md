@@ -7,7 +7,19 @@ What the standalone core (inside the Covenant pack) adds over the HDE version:
 * **Own projectiles and shields:** projectiles, grenades, explosions and shields are ported from HDE (`hces_lib.zsc`), with HDE's sprites, models and sounds renamed `HCES_` / `HZ**` / `HCES/...`, so nothing clashes with other mods.
 * **Loot director:** `hces_loot.zsc` drops vanilla Doom weapons, ammo, health and armor by what the player needs.
 
-The HDE version is in **HaloCE-Enemies-HDE**, and that repo's `generator/build_standalone.py` produces these packs.
+For shared AI changes, run `python -B devtools/sync_standalone_ai.py --check` from the sibling
+**HaloCE-Enemies-HDE** checkout. Use `--write` there after reviewing edits to the shared files.
+The standalone test in HDE-Maps' `tools/enemylab` runs against Doom II and these four packs alone.
+
+The carried gun name controls combat roles and weapon limits. It also determines the Marine's
+repair eligibility and the weapon a Flood form inherits from a living host. Standalone's loot
+director still selects Doom items. Ballista bolts stick before bursting into 45 needles, and
+the Gorgon's splinters fly straight.
+
+**Halo CE AI** exposes the loot amount (`hces_loot`) and the Doom weapon toggle
+(`hces_loot_weapons`). Unclaimed weapons from the loot director expire after 60 seconds by
+default. Set `hce_dropdespawn` to 0 to keep them. Map weapons, collected guns, health,
+armor, ammo and non-weapon replacements are exempt.
 
 ## Layout
 
@@ -62,7 +74,7 @@ HaloCE_Standalone_Covenant.pk3 -> HaloCE_Standalone_Flood / _Sentinels / _Marine
 
 * **Core sources:** the core's own sources (in `packs/HaloCE_Standalone_Covenant/`) are `ZScript/HaloCE/hces_api.zsc` (enemy AI), `hces_lib.zsc` (projectiles, effects, shields), `hces_loot.zsc` (loot director) and `hce_handler.zsc` (Doom monster replacement).
 * **ZScript:** `packs/HaloCE_Standalone_Covenant/zscript.txt` includes the Core, Covenant and Digsite files in load order.
-* **Regenerating:** the HDE repo's `generator/build_standalone.py` writes separate Covenant and Digsite packs. Merge fresh ones into one Covenant folder: `python tools/merge_hce_packs.py HaloCE_Standalone_Covenant.pk3 HaloCE_Standalone_Digsite.pk3 -o cov.pk3`, then unpack it over `packs/HaloCE_Standalone_Covenant/`. A regeneration overwrites hand edits here, so carry them over.
+* **Regenerating:** the HDE repo's `generator/build_standalone.py` writes separate Covenant and Digsite packs. Merge fresh ones into one Covenant folder: `python tools/merge_hce_packs.py HaloCE_Standalone_Covenant.pk3 HaloCE_Standalone_Digsite.pk3 -o cov.pk3`, then unpack it over `packs/HaloCE_Standalone_Covenant/`. Back up local edits before regenerating. The generator now reuses this checkout's particle library, beam effects and textures when the two repositories sit side by side. To refresh just the shared AI, see the HDE repository's `devtools/sync_standalone_ai.py` and run it first with `--check`.
 * **Defaults:** Core's `cvarinfo.txt` holds the defaults: `hces_loot`, `hces_loot_weapons`, `hce_nerf_projectiles` (0.3 here), `hce_nerf_health` and `hce_nerf_shields`.
 
 ## Credits and rights

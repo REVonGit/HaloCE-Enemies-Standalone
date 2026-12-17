@@ -57,7 +57,7 @@ class HCE_FloodcombatBruteCaptainPlasmaRifle : HCE_FloodBruteBase
 		HCES_EnemyBase.HCE_FirePattern 6, 11, 4, 1.00, 1.78, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -246,7 +246,7 @@ class HCE_FloodcombatBruteCaptainShotgun : HCE_FloodBruteBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -598,7 +598,7 @@ class HCE_FloodcombatBruteHonorGuardAssaultRifle : HCE_FloodBruteBase
 		HCES_EnemyBase.HCE_FirePattern 5, 9, 3, 0.80, 1.40, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -789,7 +789,7 @@ class HCE_FloodcombatBruteHonorGuardSpiker : HCE_FloodBruteBase
 		HCES_EnemyBase.HCE_FirePattern 5, 9, 3, 0.80, 1.40, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Spiker/Fire", "HCES/Halo/Weapons/Spiker/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Spiker", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -1135,7 +1135,7 @@ class HCE_FloodcombatBruteMajorShotgun : HCE_FloodBruteBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -1329,7 +1329,7 @@ class HCE_FloodcombatBruteMajorSpiker : HCE_FloodBruteBase
 		HCES_EnemyBase.HCE_FirePattern 5, 9, 3, 0.80, 1.40, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Spiker/Fire", "HCES/Halo/Weapons/Spiker/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Spiker", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -1683,7 +1683,7 @@ class HCE_FloodcombatBruteMinorAssaultRifle : HCE_FloodBruteBase
 		HCES_EnemyBase.HCE_FirePattern 5, 9, 3, 0.80, 1.40, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -1874,7 +1874,7 @@ class HCE_FloodcombatBruteMinorPlasmaRifle : HCE_FloodBruteBase
 		HCES_EnemyBase.HCE_FirePattern 6, 11, 4, 1.00, 1.78, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects

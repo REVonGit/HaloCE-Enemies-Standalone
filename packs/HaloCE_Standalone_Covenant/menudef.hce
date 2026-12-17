@@ -33,7 +33,9 @@ OptionMenu "HCE_AIOptions"
 	Option "Dodge grenades", "hce_grenadedodge", "OnOff"
 	Option "Hunters in bonded pairs", "hce_hunterpairs", "OnOff"
 	Option "Marines turn on a traitor", "hce_betrayal", "OnOff"
-	Option "Drop weapons", "hce_dropweapons", "OnOff"
+	Slider "Loot amount", "hces_loot", 0, 2, 0.1, 1
+	Option "Drop Doom weapons", "hces_loot_weapons", "OnOff"
+	Slider "Dropped weapons last (seconds, 0 never)", "hce_dropdespawn", 0, 300, 10, 0
 	Slider "Shooting the dead", "hce_corpseshoot", 0, 1, 0.05, 2
 	Slider "Sleeping Grunts", "hce_sleepinggrunts", 0, 1, 0.05, 2
 	Slider "Most pursuers per target (0 = any)", "hce_maxpursuers", 0, 12, 1, 0
@@ -61,9 +63,6 @@ OptionMenu "HCE_AIOptions"
 	Option "Sentinels fight for you", "hce_sentinelallies", "OnOff"
 	StaticText "On: they follow you and take squad orders like Marines.", 1
 	StaticText "Off: they are hostile, as in Halo CE.", 1
-	Slider "Human guns in the world", "hce_humanweapons", 0, 1, 0.05, 2
-	StaticText "How often a Covenant gun HaloDoom places for a map's own", 1
-	StaticText "weapons becomes a human gun (enemy drops aren't touched).", 1
 	Slider "Digsite enemy spawns", "hce_digsite_spawns", 0, 2, 0.1, 1
 }
 
@@ -78,6 +77,10 @@ OptionMenu "HCE_GoreOptions"
 	StaticText ""
 	Option "Halo blood with NashGore", "hce_halogore", "OnOff"
 	StaticText "With NashGore loaded: Halo CE / Halo 2 decals and bursts.", 1
+	StaticText ""
+	Option "Forerunner kills derez", "hce_forerunnerderez", "OnOff"
+	StaticText "A kill by a Forerunner weapon burns the body away", 1
+	StaticText "in the shot's colour, as Halo 4's Prometheans do.", 1
 }
 
 OptionMenu "HCE_PerfOptions"

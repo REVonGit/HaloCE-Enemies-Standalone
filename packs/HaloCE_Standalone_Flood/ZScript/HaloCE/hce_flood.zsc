@@ -353,7 +353,7 @@ class HCE_FloodcombatHumanArmoredAssaultRifle : HCE_FloodArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 5, 9, 3, 0.80, 1.40, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -522,7 +522,7 @@ class HCE_FloodcombatHumanArmoredPistol : HCE_FloodArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 0.90, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Mag_MD6/Fire", "HCES/Halo/Weapons/Mag_MD6/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Magnum", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -695,7 +695,7 @@ class HCE_FloodcombatHumanArmoredRocketLauncher : HCE_FloodArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.40, 3.15, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/RocketLauncher/Fire", "", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_RocketLauncher", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -866,7 +866,7 @@ class HCE_FloodcombatHumanArmoredShotgun : HCE_FloodArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.82, 2.60, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -1039,7 +1039,7 @@ class HCE_FloodcombatHumanArmoredSniperRifle : HCE_FloodArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 3.38, 4.68, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Sniper/Fire", "HCES/Halo/Weapons/Sniper/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_SniperRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -1877,7 +1877,7 @@ class HCE_FloodcombatEliteAssaultRifle : HCE_FloodEliteBase
 		HCES_EnemyBase.HCE_FirePattern 5, 9, 3, 0.80, 1.40, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -2061,7 +2061,7 @@ class HCE_FloodcombatEliteFlameThrower : HCE_FloodEliteBase
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Flamer/Fire/Loop", "", "HCES/Halo/Weapons/Flamer/Fire/End", "HCES/Halo/Weapons/Flamer/Fire/Start";
 		HCES_EnemyBase.HCE_FireLoop true;
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Flamethrower", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -2245,7 +2245,7 @@ class HCE_FloodcombatEliteNeedler : HCE_FloodEliteBase
 		HCES_EnemyBase.HCE_FirePattern 3, 3, 12, 1.60, 2.60, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Needler/Fire", "HCES/Halo/Weapons/Needler/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Needler", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -2427,7 +2427,7 @@ class HCE_FloodcombatElitePistol : HCE_FloodEliteBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 0.90, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Mag_MD6/Fire", "HCES/Halo/Weapons/Mag_MD6/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Magnum", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -2609,7 +2609,7 @@ class HCE_FloodcombatElitePlasmaPistol : HCE_FloodEliteBase
 		HCES_EnemyBase.HCE_FirePattern 2, 4, 7, 0.92, 1.58, 28;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaPistol/Fire", "HCES/Halo/Weapons/PlasmaPistol/Fire/Bass", "HCES/Halo/Weapons/PlasmaPistol/Fire/Charged", "HCES/Halo/Weapons/PlasmaPistol/Charge/Start";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaPistol", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -2791,7 +2791,7 @@ class HCE_FloodcombatElitePlasmaRifle : HCE_FloodEliteBase
 		HCES_EnemyBase.HCE_FirePattern 6, 11, 4, 1.00, 1.78, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -2977,7 +2977,7 @@ class HCE_FloodcombatEliteRocketLauncher : HCE_FloodEliteBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 3.20, 4.20, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/RocketLauncher/Fire", "", "", "";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_RocketLauncher", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -3160,7 +3160,7 @@ class HCE_FloodcombatEliteShotgun : HCE_FloodEliteBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.40, 2.00, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -3343,7 +3343,7 @@ class HCE_FloodcombatEliteSniperRifle : HCE_FloodEliteBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.60, 3.60, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Sniper/Fire", "HCES/Halo/Weapons/Sniper/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_SniperRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -4162,7 +4162,7 @@ class HCE_FloodcombatEliteMajorNeedler : HCE_FloodEliteArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 3, 3, 12, 1.60, 2.60, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Needler/Fire", "HCES/Halo/Weapons/Needler/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Needler", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -4346,7 +4346,7 @@ class HCE_FloodcombatEliteMajorPlasmaPistol : HCE_FloodEliteArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 2, 4, 7, 0.92, 1.58, 28;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaPistol/Fire", "HCES/Halo/Weapons/PlasmaPistol/Fire/Bass", "HCES/Halo/Weapons/PlasmaPistol/Fire/Charged", "HCES/Halo/Weapons/PlasmaPistol/Charge/Start";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaPistol", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -4530,7 +4530,7 @@ class HCE_FloodcombatEliteMajorPlasmaRifle : HCE_FloodEliteArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 6, 11, 4, 1.00, 1.78, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -4898,7 +4898,7 @@ class HCE_FloodcombatEliteMinorNeedler : HCE_FloodEliteArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 3, 3, 12, 1.60, 2.60, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Needler/Fire", "HCES/Halo/Weapons/Needler/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Needler", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -5082,7 +5082,7 @@ class HCE_FloodcombatEliteMinorPlasmaPistol : HCE_FloodEliteArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 2, 4, 7, 0.92, 1.58, 28;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaPistol/Fire", "HCES/Halo/Weapons/PlasmaPistol/Fire/Bass", "HCES/Halo/Weapons/PlasmaPistol/Fire/Charged", "HCES/Halo/Weapons/PlasmaPistol/Charge/Start";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaPistol", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -5266,7 +5266,7 @@ class HCE_FloodcombatEliteMinorPlasmaRifle : HCE_FloodEliteArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 6, 11, 4, 1.00, 1.78, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -5788,7 +5788,7 @@ class HCE_FloodcombatEliteCommanderEnergySword : HCE_FloodEliteCommanderBase
 		HCES_EnemyBase.HCE_Shield 300, 5.0, 6.0;
 		HCES_EnemyBase.HCE_FlyHeight 0;
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_EnergySword", "None";
 		+HCES_EnemyBase.HCE_AlwaysBerserk
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
@@ -6237,7 +6237,7 @@ class HCE_FloodcombatEliteUltraFuelRod : HCE_FloodEliteUltraBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.95, 2.55, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/FuelRod/Fire", "HCES/Halo/Weapons/FuelRod/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "FloodElite";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_FuelRod", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -6811,7 +6811,7 @@ class HCE_FloodGruntNeedler : HCE_FloodGruntBase
 		HCES_EnemyBase.HCE_FirePattern 3, 3, 12, 1.60, 2.60, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Needler/Fire", "HCES/Halo/Weapons/Needler/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Needler", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -6982,7 +6982,7 @@ class HCE_FloodGruntPlasmaPistol : HCE_FloodGruntBase
 		HCES_EnemyBase.HCE_FirePattern 2, 4, 7, 0.83, 1.42, 28;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaPistol/Fire", "HCES/Halo/Weapons/PlasmaPistol/Fire/Bass", "HCES/Halo/Weapons/PlasmaPistol/Fire/Charged", "HCES/Halo/Weapons/PlasmaPistol/Charge/Start";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaPistol", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -7418,7 +7418,7 @@ class HCE_FloodcombatHumanAssaultRifle : HCE_FloodHumanBase
 		HCES_EnemyBase.HCE_FirePattern 5, 9, 3, 0.80, 1.40, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -7588,7 +7588,7 @@ class HCE_FloodcombatHumanFlameThrower : HCE_FloodHumanBase
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Flamer/Fire/Loop", "", "HCES/Halo/Weapons/Flamer/Fire/End", "HCES/Halo/Weapons/Flamer/Fire/Start";
 		HCES_EnemyBase.HCE_FireLoop true;
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Flamethrower", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -7757,7 +7757,7 @@ class HCE_FloodcombatHumanNeedler : HCE_FloodHumanBase
 		HCES_EnemyBase.HCE_FirePattern 3, 3, 12, 1.60, 2.60, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Needler/Fire", "HCES/Halo/Weapons/Needler/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Needler", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -7924,7 +7924,7 @@ class HCE_FloodcombatHumanPistol : HCE_FloodHumanBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 0.90, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Mag_MD6/Fire", "HCES/Halo/Weapons/Mag_MD6/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Magnum", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -8091,7 +8091,7 @@ class HCE_FloodcombatHumanPlasmaPistol : HCE_FloodHumanBase
 		HCES_EnemyBase.HCE_FirePattern 2, 4, 7, 0.92, 1.58, 28;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaPistol/Fire", "HCES/Halo/Weapons/PlasmaPistol/Fire/Bass", "HCES/Halo/Weapons/PlasmaPistol/Fire/Charged", "HCES/Halo/Weapons/PlasmaPistol/Charge/Start";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaPistol", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -8258,7 +8258,7 @@ class HCE_FloodcombatHumanPlasmaRifle : HCE_FloodHumanBase
 		HCES_EnemyBase.HCE_FirePattern 6, 11, 4, 1.00, 1.78, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -8429,7 +8429,7 @@ class HCE_FloodcombatHumanRocketLauncher : HCE_FloodHumanBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 4.11, 5.40, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/RocketLauncher/Fire", "", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_RocketLauncher", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -8598,7 +8598,7 @@ class HCE_FloodcombatHumanShotgun : HCE_FloodHumanBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -9046,24 +9046,51 @@ class HCE_FloodInfection : HCE_FloodInfectionBase
 	// of its kind (HCE_HostForm), holding the gun it dropped if that still lies by the body; a fallen Flood combat form
 	// is reanimated as it was (HCE_Revive). Out of a fight any body within 512 units; in one, only a body nearer than
 	// the target and within 384. One infection form to a body (hce_feedBy).
+	// Claims expire on lost progress. A nearby crawler can then try a different route.
+	Actor hce_skipBody;
+	int hce_skipUntil, hce_progressUntil, hce_approachUntil;
+	double hce_bestGap;
+
+	void HCE_ReleaseMeal(bool skip)
+	{
+		let c = HCES_EnemyBase(hce_feedTarget);
+		if(c && c.hce_feedBy == self) c.hce_feedBy = null;
+		if(skip) { hce_skipBody = c; hce_skipUntil = level.maptime + 5*TICRATE; }
+		hce_feedTarget = null;
+		if(hce_action == HCE_ACT_FEED) hce_action = HCE_ACT_IDLE;
+		hce_actionTics = 0;
+	}
+
+	bool HCE_MealVisible(HCES_EnemyBase c, bool touching)
+	{
+		double dz = abs(c.pos.z-pos.z);
+		if(dz > (touching ? max(8.,MaxStepHeight) : max(32.,MaxStepHeight*2))) return false;
+		return CheckSight(c, SF_IGNOREVISIBILITY);
+	}
+
 	override bool HCE_SeekCorpse()
 	{
-		if(++hce_actionTics < 20) return false;
+		if(hce_feedTarget) HCE_ReleaseMeal(false);
+		if(hce_latchHost || hce_crawl || ++hce_actionTics < 20) return false;
+		if(level.maptime >= hce_skipUntil) hce_skipBody = null;
 		hce_actionTics = 0;
 		let it = BlockThingsIterator.Create(self, 512);
-		Actor best = null; double bd = 1e9;
+		Actor best = null; double bd = 513;
 		while(it.Next())
 		{
 			let c = HCES_EnemyBase(it.thing);
-			if(!c || !c.bCORPSE || !c.hce_enabled || c.hce_gibbed || c.hce_derezSlot > 0) continue;
+			if(!c || c == hce_skipBody || !c.bCORPSE || c.health > 0 || !c.hce_enabled || c.hce_gibbed || c.hce_derezSlot > 0) continue;
 			if(c.hce_feedBy && c.hce_feedBy != self && c.hce_feedBy.health > 0) continue;
 			if(!HCE_CanInfect(c)) continue;
 			double d = Distance2D(c);
-			if(d < bd) { bd = d; best = c; }
+			if(d <= 512 && d < bd && HCE_MealVisible(c, false)) { bd = d; best = c; }
 		}
 		if(!best) return false;
 		if(target && target.health > 0 && (bd > 384 || bd > Distance2D(target))) return false;   // the fight comes first
 		hce_feedTarget = best;
+		hce_bestGap = bd;
+		hce_progressUntil = level.maptime + 2*TICRATE;
+		hce_approachUntil = level.maptime + 8*TICRATE;
 		HCES_EnemyBase(best).hce_feedBy = self;
 		hce_action = HCE_ACT_FEED;
 		return true;
@@ -9152,13 +9179,23 @@ class HCE_FloodInfection : HCE_FloodInfectionBase
 	override void HCE_Feed()
 	{
 		let c = HCES_EnemyBase(hce_feedTarget);
-		if(!c || !c.bCORPSE || c.hce_gibbed) { hce_action = HCE_ACT_IDLE; hce_feedTarget = null; return; }
-		if(Distance2D(c) > radius + c.radius + 4)
+		if(!c || c.hce_feedBy != self || !c.bCORPSE || c.health > 0 || c.hce_gibbed || c.hce_derezSlot > 0)
+		{ HCE_ReleaseMeal(false); return; }
+		double gap = Distance2D(c);
+		if(gap > radius + c.radius + 4)
 		{
-			HCE_Move(AngleTo(c), hce_runSpeed);
+			if(gap < hce_bestGap - 6) { hce_bestGap = gap; hce_progressUntil = level.maptime + 2*TICRATE; }
+			if(level.maptime >= min(hce_progressUntil, hce_approachUntil)
+				|| (level.maptime % 12 == 0 && !HCE_MealVisible(c, false))) { HCE_ReleaseMeal(true); return; }
+			double dir = AngleTo(c);
+			HCE_Move(HCE_PickHeading(dir,dir), hce_runSpeed);
 			A_SetAngle(AngleTo(c), SPF_INTERPOLATE);
 			HCE_Play(HCE_A_MOVE_F);
 			return;
+		}
+		if(hce_curAnimKind != HCE_A_FEED || hce_reviveTics <= 1)
+		{
+			if(!HCE_MealVisible(c, true) || !HCE_CanInfect(c)) { HCE_ReleaseMeal(true); return; }
 		}
 		if(hce_curAnimKind != HCE_A_FEED) { HCE_Play(HCE_A_FEED, true, true); hce_leapState = 0; hce_reviveTics = 35 * 3; return; }
 		if(--hce_reviveTics > 0) return;
@@ -9189,9 +9226,10 @@ class HCE_FloodInfection : HCE_FloodInfectionBase
 				if(fe && fe.HCE_HasAnim(HCE_A_RESURRECT_F)) fe.HCE_PlayLocked(HCE_A_RESURRECT_F);
 				f.SetStateLabel("See");
 			}
-			c.Destroy();
+			if(f) { c.Destroy(); Destroy(); return; }
 		}
-		Destroy();
+		// A missing optional variant should leave both actors intact.
+		HCE_ReleaseMeal(true);
 	}
 	override Sound HCE_PopSound() { return "HCE/FloodInfection/Pop"; }
 
@@ -9205,6 +9243,8 @@ class HCE_FloodInfection : HCE_FloodInfectionBase
 	override bool HCE_CrawlPre()
 	{
 		if(hce_latchHost) return HCE_LatchTick();
+		if(hce_feedTarget && hce_action != HCE_ACT_FEED) HCE_ReleaseMeal(false);
+		if(hce_action == HCE_ACT_FEED) return false;
 		if((level.maptime + hce_scavOff) % 4) return false;
 		return HCE_TryHost(20);
 	}
@@ -9216,6 +9256,7 @@ class HCE_FloodInfection : HCE_FloodInfectionBase
 	int hce_latchTics;
 	void HCE_Latch(HCES_EnemyBase c)
 	{
+		if(hce_feedTarget) HCE_ReleaseMeal(false);
 		hce_latchHost = c; hce_latchTics = HCE_LATCH_TICS;
 		c.hce_feedBy = self;
 		c.hce_flailTics = 3; c.hce_moveAngle = c.angle + frandom(-120, 120);
@@ -9226,7 +9267,7 @@ class HCE_FloodInfection : HCE_FloodInfectionBase
 	bool HCE_LatchTick()
 	{
 		let c = hce_latchHost;
-		if(!c || c.health <= 0 || c.bCORPSE)
+		if(!c || c.health <= 0 || c.bCORPSE || c.hce_feedBy != self)
 		{
 			hce_latchHost = null; bNOGRAVITY = false; bSOLID = default.bSOLID;
 			if(c && c.hce_feedBy == self) c.hce_feedBy = null;
@@ -9251,6 +9292,7 @@ class HCE_FloodInfection : HCE_FloodInfectionBase
 			if(Distance2D(c) > radius + c.radius + reach || abs(pos.z - c.pos.z) > c.height) continue;
 			if(!HCE_CanInfect(c)) continue;
 			if(c.hce_feedBy && c.hce_feedBy != self && c.hce_feedBy.health > 0) continue;   // one to a host
+			if(!CheckSight(c, SF_IGNOREVISIBILITY)) continue;
 			HCE_Latch(c);
 			return true;
 		}
@@ -9297,6 +9339,7 @@ class HCE_FloodInfection : HCE_FloodInfectionBase
 			c.A_StopSound(CHAN_VOICE);
 			c.Destroy();
 		}
+		else { c.hce_feedBy = null; hce_latchHost = null; bNOGRAVITY = false; bSOLID = default.bSOLID; return; }
 		Destroy();
 	}
 }
@@ -9796,7 +9839,7 @@ class HCE_FloodcombatHumanUnarmoredAssaultRifle : HCE_FloodMarineBase
 		HCES_EnemyBase.HCE_FirePattern 5, 9, 3, 0.80, 1.40, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -9965,7 +10008,7 @@ class HCE_FloodcombatHumanUnarmoredPistol : HCE_FloodMarineBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 0.90, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Mag_MD6/Fire", "HCES/Halo/Weapons/Mag_MD6/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Magnum", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -10567,7 +10610,7 @@ class HCE_FloodcombatOdstAssaultRifle : HCE_FloodODSTBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 0.60, 1.05, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -10756,7 +10799,7 @@ class HCE_FloodcombatOdstShotgun : HCE_FloodODSTBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.27, 1.82, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects
@@ -10947,7 +10990,7 @@ class HCE_FloodcombatOdstSniperRifle : HCE_FloodODSTBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 3.38, 4.68, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Sniper/Fire", "HCES/Halo/Weapons/Sniper/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Flood";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_SniperRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leaps
 		+HCES_EnemyBase.HCE_Resurrects

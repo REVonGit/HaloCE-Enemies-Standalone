@@ -602,7 +602,7 @@ mixin class HCE_SquadCode
 				// a new place only when it has really moved: small shifts of the slot don't send him shuffling about
 				hce_formation.Spot(self, hce_fmNewSpot, hce_fmNewFace);      // (fields: the JIT can't take a local vector as an out)
 				// settled short of his place: he stays put until the player has moved on
-				if(hce_fmSettledBy != (0, 0) && ((p.pos.xy - hce_fmSettledBy).Length() > 128 || abs(pos.z - hce_fmSettledZ) > 24)) hce_fmSettledBy = (0, 0);   // (or a lift has carried him on)
+				if(hce_fmSettledBy != (0, 0) && ((p.pos.xy - hce_fmSettledBy).Length() > 128 || abs(pos.z - hce_fmSettledZ) > 24 || abs(p.pos.z-pos.z)>64 || HCE_IsBoarding(self))) hce_fmSettledBy = (0, 0);   // (or a lift has carried him on)
 				if(hce_fmSettledBy == (0, 0) && (hce_formSpot == (0, 0) || (hce_fmNewSpot - hce_formSpot).Length() > (hce_fmWalking ? 8 : 40))) hce_formSpot = hce_fmNewSpot;
 				if(abs(DeltaAngle(hce_fmNewFace, hce_formFace)) > 20 || hce_fmTurning) hce_formFace = hce_fmNewFace;
 				hce_formTics = level.maptime + 6;
@@ -611,7 +611,7 @@ mixin class HCE_SquadCode
 			// it, for its driver's room (the user's "marines don't crowd around a vehicle once all seats are occupied so
 			// the driver has proper clearance"), each on the ring where he stands; those sent to a seat
 			// (HDEMP_MarineBoarding, HDE-Maps') go to it
-			if(HCES_Math.Has(p, 'HDEMP_Riding') && !HCES_Math.Has(self, 'HDEMP_MarineBoarding') && !hce_formation.escort)      // (its files down his vehicle's sides, when its hull is known: HCE_Formation.EscortSpot)
+			if(HCE_Rides(p) && !HCE_IsBoarding(self) && !hce_formation.escort)      // (its files down his vehicle's sides, when its hull is known: HCE_Formation.EscortSpot)
 			{
 				vector2 off = pos.xy - p.pos.xy; double ol = off.Length();
 				off = ol > 1 ? off / ol : (cos(angle + 180), sin(angle + 180));
@@ -653,7 +653,7 @@ mixin class HCE_SquadCode
 			// blocked by the men round him or by the ground: he settles where he is until the player moves on
 			if(hce_fmWalking) hce_fmStuck = HCE_OnMovingLift() ? 0 : (pos.xy - hce_fmLastPos).Length() < 1.0 ? hce_fmStuck + 1 : max(0, hce_fmStuck - 1);   // riding a lift isn't being stuck
 			hce_fmLastPos = pos.xy;
-			if(hce_fmWalking && !pMoving && (hce_fmStuck > 14 && gd < 110 || (hce_fmStuck > 45 && hce_formation.tight)))      // (settling wherever the crowd held him up is for a passage, where there is nowhere else: in the open, a big squad settled in heaps short of its places, round him on foot as round his vehicle)
+			if(hce_fmWalking && !pMoving && abs(p.pos.z-pos.z)<64 && !HCE_IsBoarding(self) && (hce_fmStuck > 14 && gd < 110 || (hce_fmStuck > 45 && hce_formation.tight)))      // (settling wherever the crowd held him up is for a passage, where there is nowhere else: in the open, a big squad settled in heaps short of its places, round him on foot as round his vehicle)
 			{
 				hce_fmWalking = false; hce_fmHurry = false; hce_formSpot = pos.xy; hce_fmSettledBy = p.pos.xy; hce_fmSettledZ = pos.z;
 			}
@@ -794,7 +794,7 @@ mixin class HCE_SquadCode
 		if(!p || health <= 0) return false;
 		double a0 = p.angle + 180;
 		// (the player in one of HDE-Maps' vehicles: out on the squad's ring round it, never under its wheels)
-		double r0 = HCES_Math.Has(p, 'HDEMP_Riding') ? HCE_VEHICLE_ROOM : 72;
+		double r0 = HCE_Rides(p) ? HCE_VEHICLE_ROOM : 72;
 		for(int r = 0; r < 4; r++)
 			for(int i = 0; i < 8; i++)
 			{
@@ -823,6 +823,7 @@ mixin class HCE_SquadCode
 	// the open side, the same sidestep he uses to clear a friend out of his own line (hce_ffStepAng). A player
 	// merely looking at him (to give an order) doesn't move him. To change the reach, edit the 1024.
 	int hce_plFireUntil, hce_plLaneTic;
+	int hce_playerLaneUntil[MAXPLAYERS];
 	bool HCE_PlayerLaneCheck()
 	{
 		if(health <= 0 || !bFRIENDLY || hce_team != HCE_TEAM_HUMAN || hce_betrayed || hce_ffStepTics > 0 || hce_animLock > 0) return false;
@@ -832,17 +833,21 @@ mixin class HCE_SquadCode
 		{
 			if(!playeringame[i] || !players[i].mo || players[i].health <= 0) continue;
 			let p = players[i].mo;
-			if(players[i].cmd.buttons & (BT_ATTACK | BT_ALTATTACK)) hce_plFireUntil = level.maptime + int(35 * 1.5);
-			if(level.maptime > hce_plFireUntil) continue;
+			if(players[i].cmd.buttons & (BT_ATTACK | BT_ALTATTACK)) hce_playerLaneUntil[i] = level.maptime + int(35 * 1.5);
+			if(level.maptime > hce_playerLaneUntil[i]) continue;
 			vector3 eye = p.pos + (0, 0, p.player.viewheight);
 			vector3 rel = level.Vec3Diff(eye, pos + (0, 0, height * 0.5));
 			double along = rel dot (cos(p.angle) * cos(p.pitch), sin(p.angle) * cos(p.pitch), -sin(p.pitch));
 			if(along < radius || along > 1024) continue;
 			vector3 off = rel - (cos(p.angle) * cos(p.pitch), sin(p.angle) * cos(p.pitch), -sin(p.pitch)) * along;
 			if(off.xy.Length() > radius + 12 || abs(off.z) > height * 0.5 + 8) continue;
+			// A shot upstairs or on the other side of a wall should not move the squad.
+			if(HCE_OnMovingLift() || hce_ride || !CheckSight(p,SF_IGNOREVISIBILITY)) continue;
 			// in his lane: step out to the open side, across the line
 			double ta = p.angle;
-			int sd = HCE_Clearance(ta + 90, 96) >= HCE_Clearance(ta - 90, 96) ? 1 : -1;
+			double sideL = HCE_Clearance(ta+90,96), sideR = HCE_Clearance(ta-90,96);
+			if(max(sideL,sideR)<radius+12) continue;
+			int sd = sideL >= sideR ? 1 : -1;
 			hce_ffStepAng = ta + 90 * sd;
 			hce_ffStepTics = random(14, 22);
 			HCE_Say('Cover', 0.2, 35 * 6);
@@ -927,6 +932,7 @@ mixin class HCE_SquadCode
 	// False: nothing to trade. To change the thanks / scorn thresholds, edit the gain >= 6 and >= -3.
 	bool HCE_TradeWith(Actor user)
 	{
+		if(!HCE_WEAPON_PICKUPS) return false;
 		let pw = user.player.ReadyWeapon;
 		if(!pw || hce_dropWeapon == 'None' || hce_projectile == 'None') return false;
 		Name pc = pw.GetClassName();
@@ -955,11 +961,11 @@ mixin class HCE_SquadCode
 		bool enemy = aimed && aimed.health > 0 && HCE_IsEnemy(aimed);
 		switch(o)
 		{
-		case 3: hce_holdFire = true; hce_suppressUntil = 0; HCE_StopFireLoop(); hce_shotsLeft = 0; break;
+		case 3: hce_focusTarget = null; hce_holdFire = true; hce_suppressUntil = 0; HCE_StopFireLoop(); hce_shotsLeft = 0; break;
 		case 4: hce_holdFire = false; break;
-		case 5: if(enemy) { hce_holdFire = false; hce_focusTarget = aimed; target = aimed; hce_lastKnown = aimed.pos; hce_action = HCE_ACT_FIGHT; } break;
+		case 5: if(enemy) { hce_suppressUntil = 0; hce_holdFire = false; hce_focusTarget = aimed; target = aimed; hce_lastKnown = aimed.pos; hce_action = HCE_ACT_FIGHT; } break;
 		case 6:
-			hce_holdFire = false; hce_suppressUntil = level.maptime + 35 * 8;
+			hce_focusTarget = null; hce_holdFire = false; hce_suppressUntil = level.maptime + 35 * 8;
 			if(enemy) { target = aimed; hce_lastKnown = aimed.pos; hce_action = HCE_ACT_FIGHT; }
 			break;
 		}
@@ -1083,7 +1089,7 @@ mixin class HCE_SquadCode
 	Actor hce_weldFor; int hce_weldTics, hce_weldPhase; vector3 hce_weldAt;
 	const VEH_FIX = 0.6;
 	static Service HCE_VehService() { return ServiceIterator.Find("HDEMP_VehicleService").Next(); }
-	bool HCE_HasFlamer() { String w = String.Format("%s", hce_dropWeapon); return w ~== "None"; }
+	bool HCE_HasFlamer() { return hce_dropWeapon == 'Halo_Flamethrower'; }
 	bool HCE_WeldOrder(Actor veh)
 	{
 		if(!veh || !HCE_InSquad() || health <= 0 || hce_betrayed || !HCE_HasFlamer()) return false;
@@ -1163,9 +1169,10 @@ mixin class HCE_SquadCode
 	bool HCE_RegroupTick()
 	{
 		let p = HCE_SquadPlayer();
-		if(!p || p.health <= 0 || Distance2D(p) < 160 || level.maptime > hce_regroupUntil) { hce_squadOrder = HCE_ORDER_FOLLOW; return false; }
+		if(!p || p.health <= 0 || (Distance2D(p)<160 && abs(pos.z-p.pos.z)<64 && CheckSight(p,SF_IGNOREVISIBILITY)) || level.maptime > hce_regroupUntil) { hce_squadOrder = HCE_ORDER_FOLLOW; return false; }
 		if(hce_tpAt > 0) { HCE_Brake(); return true; }                      // about to teleport
-		double d = Distance2D(p);
+		if(HCE_OnMovingLift()) { hce_rgCheckTic=level.maptime+TICRATE; HCE_Brake(); return true; }
+		double d = Distance3D(p);
 		if(hce_rgLastDist > 1e8) hce_rgLastDist = d;                        // the order just came
 		else if(level.maptime >= hce_rgCheckTic)
 		{
@@ -1173,7 +1180,9 @@ mixin class HCE_SquadCode
 			hce_rgLastDist = d; hce_rgCheckTic = level.maptime + int(35 * 1.5);
 		}
 		HCE_StopFireLoop();
-		HCE_Move(AngleTo(p), hce_runSpeed);
+		double dir=AngleTo(p);
+		if((abs(p.pos.z-pos.z)>64 || !CheckSight(p,SF_IGNOREVISIBILITY)) && HCE_NavSteer(p.pos)) dir=hce_navAng;
+		HCE_Move(dir, hce_runSpeed);
 		A_SetAngle(hce_moveAngle, SPF_INTERPOLATE);
 		HCE_PickMoveAnim();
 		return true;
@@ -1394,7 +1403,8 @@ class HCE_Formation : Thinker
 		for(int i = roster.Size() - 1; i >= 0; i--)
 		{
 			let m = roster[i];
-			if(!m || m.health <= 0 || !m.HCE_InSquad() || m.hce_squadOrder == HCES_EnemyBase.HCE_ORDER_HOLD) roster.Delete(i);
+			if(!m || m.health <= 0 || !m.HCE_InSquad() || m.hce_betrayed || m.hce_ride
+				|| m.hce_squadOrder == HCES_EnemyBase.HCE_ORDER_HOLD || m.HCE_SquadPlayer() != leader) roster.Delete(i);
 		}
 		FightTick();
 		PostTick();
@@ -1429,8 +1439,9 @@ class HCE_Formation : Thinker
 		{
 			// room either side of the leader: a wedge needs ~9 m across, it goes back to file under ~7
 			double w = Room(heading + 90) + Room(heading - 90);
-			if(tight && w > 300) tight = false;
-			else if(!tight && w < 224) tight = true;
+			bool passage = Room(heading)<96 && lv.Length()>0.75;
+			if(tight && w > 300 && !passage) tight = false;
+			else if(!tight && (w < 224 || passage)) tight = true;
 		}
 	}
 
@@ -1454,15 +1465,30 @@ class HCE_Formation : Thinker
 			if(level.maptime - lastEngaged > 35 * 15) maxStrength = 0;             // a new fight, fresh
 			return;
 		}
-		// contact for one is contact for all: the rest of the squad turns on what the first man engaged
-		Actor foe = null;
-		for(int i = 0; i < roster.Size() && !foe; i++) if(roster[i].target && roster[i].target.health > 0) foe = roster[i].target;
-		if(foe && level.maptime % 17 == 0)
+		// A current sighting takes priority over the first roster entry's
+		// old target. Report the last observed position to nearby squadmates.
+		if(level.maptime % 17 == 0)
+		{
+			HCES_EnemyBase observer = null;
 			for(int i = 0; i < roster.Size(); i++)
 			{
-				let m = roster[i];
-				if(!m.target && m.Distance3D(foe) < 1536) { m.target = foe; m.hce_lastKnown = foe.pos; m.HCE_OnAcquire(); }
+				let witness = roster[i];
+				if(!witness.hce_canSee || !witness.HCE_IsEnemy(witness.target)
+					|| level.maptime - witness.hce_lastSeen > 17) continue;
+				if(!observer || witness.hce_lastSeen > observer.hce_lastSeen) observer = witness;
 			}
+			if(observer)
+			{
+				for(int i = 0; i < roster.Size(); i++)
+				{
+					let m = roster[i];
+					if(m.target || m.Distance3D(observer) > 1024 || !m.HCE_IsEnemy(observer.target)) continue;
+					m.target = observer.target; m.hce_knownOf = observer.target; m.hce_canSee = false;
+					m.hce_lastKnown = observer.hce_lastKnown;
+					m.HCE_OnAcquire();
+				}
+			}
+		}
 		if(drill == 0)
 		{
 			// react to contact: everyone down and returning fire for two seconds, then the drill
@@ -1778,7 +1804,7 @@ class HCE_Formation : Thinker
 		SpotRaw(m, spot, face);
 		// (never a place in or right by a vehicle's hull: out of it, and a body's width and a step clear)
 		if(!hulls) hulls = HCE_Hulls.Get();
-		if(hulls.Count() > 0 && m && !HCES_Math.Has(m, 'HDEMP_MarineBoarding'))
+		if(hulls.Count() > 0 && m && !HCES_EnemyBase.HCE_IsBoarding(m))
 		{
 			double d; vector2 o; [d, o] = hulls.Depth(spot, m.radius, m.pos.z, m.height, 40, 60);
 			if(d > 0 && (escort ? !Walled(spot + o * d) : Open(spot + o * d))) spot += o * d;
@@ -2413,6 +2439,7 @@ class HCES_EnemyBase : Actor abstract
 	int hce_perfSeed, hce_perfStage;
 	void HCE_TickBody()
 	{
+		if(hce_squadCount && (!bHCE_Leader || !HCE_SquadsEnabled())) HCE_DismissFollowers();
 		if(hce_planAt && level.maptime >= hce_planAt) { hce_planAt = 0; if(health > 0 && hce_squadOrder == HCE_ORDER_HOLD) { hce_pathX.Clear(); hce_pathY.Clear(); HCE_PlanPath(pos.xy, hce_holdPos.xy); } }      // (HCE_HoldSpot's turn)
 		super.Tick();
 		if(hce_derezSlot > 0 && !isFrozen()) { HCE_DerezTick(); if(bDestroyed) return; }
@@ -3073,6 +3100,9 @@ class HCES_EnemyBase : Actor abstract
 	Name   hce_specialProj;
 	int    hce_specialCount;
 	// Halo-style drops: the weapon in hand (HDE pickup class) and leftover grenades
+	// The gun's name describes its combat role independently of loot.
+	// Standalone disables physical Halo pickups in build_standalone.py.
+	const HCE_WEAPON_PICKUPS = 0;
 	Name   hce_dropWeapon, hce_dropGrenade;
 	Name   hce_armWeapon;               // a gun it is built with but never drops (a Hunter's arm cannon): HDE's weapon presets weigh it
 	Name   hce_voice;
@@ -3286,7 +3316,12 @@ class HCES_EnemyBase : Actor abstract
 	override void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
-		if(!hce_enabled) return;
+		// A released infection form can burst from its See action before
+		// PostBeginPlay. Scaling that corpse restores a positive hit point
+		// and prevents the body timer from ever collecting it.
+		if(!hce_enabled || bDestroyed || health <= 0 || bCORPSE) return;
+		hce_perfSeed=int(abs(pos.x*0.37+pos.y*0.61+level.maptime*7)) & 63;
+		hce_scavOff=1+(hce_perfSeed%35);
 		if(HCE_SimpleShaders()) HCE_PlainShaders();
 		HCE_GunnerSetup();
 		HCE_UnitEngineSound(true);
@@ -3400,9 +3435,23 @@ class HCES_EnemyBase : Actor abstract
 	// Returns this unit's squad leader, dropping a dead or side-switched one. A leaderless follower looks every 3 s for
 	// the nearest living same-team HCE_Leader in sight within 768 units with fewer than nine members, joins it and takes
 	// the next station slot (SA/SD tables: angle and distance round the leader). Null when hce_squads is off or none fits.
+	bool HCE_SquadsEnabled() { return HCE_CVarF('hce_squads',1) > 0; }
+
+	void HCE_DismissFollowers()
+	{
+		for(int i=0; i<9; i++)
+		{
+			let m = hce_stations[i];
+			if(m && m.hce_squadLead == self) { m.hce_squadLead = null; m.hce_squadCheck = 0; }
+			hce_stations[i] = null;
+		}
+		hce_squadCount = 0;
+	}
+
 	HCES_EnemyBase HCE_SquadLeader()
 	{
-		if(hce_squadLead && (hce_squadLead.health <= 0 || hce_squadLead.bFRIENDLY != bFRIENDLY)) hce_squadLead = null;
+		if(hce_squadLead && (!HCE_SquadsEnabled() || !hce_squadLead.bHCE_Leader || hce_squadLead.health <= 0 || hce_squadLead.bFRIENDLY != bFRIENDLY
+			|| hce_squadLead.hce_team != hce_team || !HCE_IsFollowerType())) hce_squadLead = null;
 		if(hce_squadLead || !HCE_IsFollowerType() || level.maptime < hce_squadCheck) return hce_squadLead;
 		hce_squadCheck = level.maptime + 35 * 3;
 		CVar cv = CVar.FindCVar("hce_squads");
@@ -3412,16 +3461,12 @@ class HCES_EnemyBase : Actor abstract
 		while(it.Next())
 		{
 			let e = HCES_EnemyBase(it.thing);
-			if(!e || !e.hce_enabled || !e.bHCE_Leader || e.health <= 0 || e.hce_team != hce_team || e.bFRIENDLY || e.hce_squadCount >= 9) continue;
+			if(!e || !e.hce_enabled || !e.bHCE_Leader || e.health <= 0 || e.hce_team != hce_team || e.bFRIENDLY || e.HCE_FreeStation() < 0) continue;
 			double d = Distance3D(e);
 			if(d < bd && CheckSight(e, SF_IGNOREVISIBILITY)) { bd = d; best = e; }
 		}
 		if(!best) return null;
-		hce_squadLead = best;
-		static const double SA[] = { 150, -150, 115, -115, 175, -175, 135, -135, 160 };
-		static const double SD[] = { 72, 72, 104, 104, 130, 130, 160, 160, 185 };
-		int n = best.hce_squadCount++ % 9;          // a leader and up to nine: the Mongol arban of ten
-		hce_slotAng = SA[n]; hce_slotDist = SD[n] + best.radius;
+		HCE_JoinSquad(best);
 		return best;
 	}
 
@@ -3429,16 +3474,20 @@ class HCES_EnemyBase : Actor abstract
 	void HCE_AlertSquad(Actor t)
 	{
 		HCES_EnemyBase L = bHCE_Leader ? self : HCE_SquadLeader();
-		if(!L || !t) return;
+		if(!L || !t || !HCE_SquadsEnabled() || !HCE_IsEnemy(t)) return;
+		// Never let a relayed contact turn into a fresh sighting.
+		if(t != hce_knownOf || (!hce_canSee && level.maptime - hce_lastSeen > TICRATE)) return;
 		let it = BlockThingsIterator.Create(L, 1024);
 		while(it.Next())
 		{
 			let e = HCES_EnemyBase(it.thing);
-			if(!e || e == self || e.health <= 0 || e.target) continue;
+			if(!e || e == self || e.health <= 0 || e.target || e.hce_action == HCE_ACT_FLEE) continue;
 			if(e != L && e.hce_squadLead != L) continue;
+			if(e.Distance3D(L)>1024 || e.hce_team != hce_team || !e.HCE_IsEnemy(t)) continue;
 			e.hce_squadNotified = level.maptime;
 			if(e.hce_sleeping) { e.hce_wakeAt = level.maptime + random(10, 45); continue; }
-			e.target = t; e.hce_lastKnown = t.pos;
+			e.target = t; e.hce_knownOf = t; e.hce_canSee = false;
+			e.hce_lastKnown = hce_lastKnown;
 			e.hce_combatUntil = level.maptime + 35 * 10;      // full awareness: it knows where to look
 			e.HCE_OnAcquire();
 			if(e.InStateSequence(e.CurState, e.ResolveState("Spawn"))) { e.hce_action = HCE_ACT_FIGHT; e.SetStateLabel("See"); }
@@ -3689,10 +3738,10 @@ class HCES_EnemyBase : Actor abstract
 		return r;
 	}
 
-	bool HCE_SightOf(Actor other, double fov)
+	bool HCE_SightOf(Actor other, double fov, double d = -1)
 	{
 		if(!other) return false;
-		double d = Distance3D(other);
+		if(d < 0) d = Distance3D(other);
 		if(d > HCE_SeeingRange(other)) return false;
 		if(fov < 360)
 		{
@@ -3728,8 +3777,7 @@ class HCES_EnemyBase : Actor abstract
 		double w = 1.0;
 		if(o == hce_hurtBy && level.maptime - hce_hurtTic < 35 * 3) w *= 0.5;
 		let e = HCES_EnemyBase(o);
-		int b;
-		if(e && HCE_WeaponKindOf(e.hce_dropWeapon, b) == HCE_WK_HEAVY) w *= 0.7;
+		if(e && e.HCE_CarriedKind() == HCE_WK_HEAVY) w *= 0.7;
 		if(HCE_ExplosiveWeapon() && HCE_Rides(o)) w *= 0.5;      // (an explosive gun: a vehicle first)
 		if(o.bISMONSTER && o.health < o.SpawnHealth() * 0.35)
 		{
@@ -3762,8 +3810,8 @@ class HCES_EnemyBase : Actor abstract
 			if(p == best || !HCE_IsEnemy(p) || (p.player.cheats & CF_NOTARGET)) continue;
 			double d = Distance3D(p);
 			if(d > hce_visionDist) continue;
-			d *= HCE_ThreatWeight(p);
-			if(d < bestScore && HCE_SightOf(p, HCE_Alerted() ? 360 : hce_visionFOV)) { best = p; bestScore = d; }
+			double score = d * (HCE_ThreatWeight(p));
+			if(score < bestScore && HCE_SightOf(p, HCE_Alerted() ? 360 : hce_visionFOV, d)) { best = p; bestScore = score; }
 		}
 		let it = BlockThingsIterator.Create(self, min(hce_visionDist, 2048));
 		while(it.Next())
@@ -3772,14 +3820,14 @@ class HCES_EnemyBase : Actor abstract
 			if(!o.bISMONSTER || o == best || !HCE_IsEnemy(o)) continue;
 			double d = Distance3D(o);
 			if(d > hce_visionDist) continue;
-			d *= 1.15 * HCE_ThreatWeight(o);
-			if(d < bestScore && HCE_SightOf(o, HCE_Alerted() ? 360 : hce_visionFOV)) { best = o; bestScore = d; }
+			double score = d * (1.15 * HCE_ThreatWeight(o));
+			if(score < bestScore && HCE_SightOf(o, HCE_Alerted() ? 360 : hce_visionFOV, d)) { best = o; bestScore = score; }
 		}
 		if(best && best != target)
 		{
 			bool fresh = target == null;
 			target = best;
-			hce_lastKnown = best.pos;
+			hce_lastKnown = best.pos; hce_canSee = true; hce_knownOf = best; hce_lastSeen = level.maptime;
 			if(fresh) HCE_OnAcquire();
 		}
 	}
@@ -3839,7 +3887,7 @@ class HCES_EnemyBase : Actor abstract
 		if(bHCE_Flying) HCE_Hover();
 		if(HCE_SeekCorpse()) { SetStateLabel("See"); return; }
 		if(HCE_PlayerLaneCheck()) { SetStateLabel("See"); return; }
-		if(!hce_bondLooked) HCE_BondLink();
+		if(!hce_bondLooked && level.maptime>=hce_pairRetry) HCE_BondLink();
 		if(HCE_IdleReload()) return;
 		if(hce_scavOff == 0) hce_scavOff = random(1, 35);
 		if((level.maptime + hce_scavOff) % 35 == 0) { HCE_ScavengeScan(); if(hce_scavItem) { SetStateLabel("See"); return; } }
@@ -3911,7 +3959,7 @@ class HCES_EnemyBase : Actor abstract
 		HCE_HullOut();
 		if(hce_nadeRunTics > 0) { HCE_NadeRunTick(); return; }
 		if(hce_stuckAwayUntil > level.maptime && HCE_StuckAwayTick()) return;
-		if(!hce_bondLooked) HCE_BondLink();
+		if(!hce_bondLooked && level.maptime>=hce_pairRetry) HCE_BondLink();
 		if(hce_button && HCE_ButtonTick()) return;
 		if(hce_wantReload && hce_shotsLeft <= 0 && HCE_ReloadOrderTick()) return;
 		if(hce_liftSec && HCE_LiftTick()) return;
@@ -4011,6 +4059,7 @@ class HCES_EnemyBase : Actor abstract
 			{
 				hce_action = HCE_ACT_COVER;
 				hce_coverTics = 35 * 3;
+				if(bHCE_ShieldStun) { hce_cvState=0; hce_strafeTics=0; }
 			}
 		}
 		if(bHCE_Evades && hce_evadeTics <= 0 && hce_action != HCE_ACT_KAMIKAZE) HCE_TryEvade();
@@ -4022,7 +4071,10 @@ class HCES_EnemyBase : Actor abstract
 	void HCE_GoBerserk(bool roar)
 	{
 		if(hce_action == HCE_ACT_KAMIKAZE || hce_offArmLost) return;   // (the charge is on all fours)
+		if(hce_berserk && hce_action == HCE_ACT_CHARGE) return;
 		hce_berserk = true;
+		hce_cvState = 0; hce_strafeTics = 0;
+		if(roar) { HCE_StopFireLoop(); hce_shotsLeft = 0; hce_chargeTics = 0; }
 		hce_action = HCE_ACT_CHARGE;
 		HCE_Say('Berserk', roar ? 1.0 : 0.6, 35 * 2, roar);
 		if(roar && HCE_HasAnim(HCE_A_BERSERK)) HCE_PlayLocked(HCE_A_BERSERK);
@@ -4036,23 +4088,25 @@ class HCES_EnemyBase : Actor abstract
 	// ------------------------------------------------------------------
 	Actor hce_bondMate;
 	bool hce_raging, hce_bondLooked;
+	int hce_pairRetry;
 
 	// Pairs an unpaired HCE_PairBond Hunter with the nearest unpaired living one of the same team and side within
-	// 512 units; both remember each other. Runs once (hce_bondLooked) from the look and think loops.
+	// 512 units; both remember each other. Unpaired Hunters retry periodically for late spawns.
 	void HCE_BondLink()
 	{
 		hce_bondLooked = true;
-		if(!bHCE_PairBond || hce_bondMate) return;
+		if(!bHCE_PairBond || hce_raging || hce_bondMate) return;
 		HCES_EnemyBase best = null; double bd = 512;
 		let it = BlockThingsIterator.Create(self, 512);
 		while(it.Next())
 		{
 			let e = HCES_EnemyBase(it.thing);
-			if(!e || e == self || !e.bHCE_PairBond || e.hce_bondMate || e.health <= 0 || e.hce_team != hce_team || e.bFRIENDLY != bFRIENDLY) continue;
+			if(!e || e == self || !e.bHCE_PairBond || e.hce_raging || e.hce_bondMate || e.health <= 0 || e.hce_team != hce_team || e.bFRIENDLY != bFRIENDLY) continue;
 			double d = Distance3D(e);
 			if(d < bd) { bd = d; best = e; }
 		}
 		if(best) { hce_bondMate = best; best.hce_bondMate = self; best.hce_bondLooked = true; }
+		else { hce_bondLooked=false; hce_pairRetry=level.maptime+3*TICRATE+(hce_perfSeed & 15); }
 	}
 
 	// The surviving Hunter's rage: targets its brother's killer, runs a third faster, cuts cannon pauses to 60%, melees
@@ -4076,7 +4130,8 @@ class HCES_EnemyBase : Actor abstract
 	void HCE_StartPanic()
 	{
 		if(hce_action == HCE_ACT_KAMIKAZE) return;
-		if(hce_action != HCE_ACT_FLEE) HCE_Say('Panic', 0.9, 35 * 2, true);
+		if(hce_action == HCE_ACT_FLEE) return;
+		HCE_Say('Panic', 0.9, 35 * 2, true);
 		hce_action = HCE_ACT_FLEE;
 		HCE_StopFireLoop();
 		hce_shotsLeft = 0; hce_chargeTics = 0;
@@ -4114,10 +4169,12 @@ class HCES_EnemyBase : Actor abstract
 		while(it.Next())
 		{
 			let e = HCES_EnemyBase(it.thing);
-			if(!e || !e.hce_enabled || e.health <= 0 || e == leader || e.hce_team != L.hce_team) continue;
+			if(!e || !e.hce_enabled || e.health <= 0 || e == leader || e.hce_team != L.hce_team
+				|| e.bFRIENDLY != L.bFRIENDLY || e.Distance3D(L)>768) continue;
+			if(e.hce_squadLead && e.hce_squadLead != L && e.hce_squadLead.health>0) continue;
 			e.HCE_Say('LeaderDead', 0.8, 35 * 3);
 			if(e.hce_kamiChance > 0 && frandom(0, 1) < 0.3 && e.HCE_StartKamikaze()) continue;
-			if(regroup > 0 && (e.hce_squadLead == L || e.HCE_IsFollowerType()))
+			if(regroup > 0 && (e.hce_squadLead == L || (!e.hce_squadLead && e.HCE_IsFollowerType())))
 			{
 				e.hce_squadLead = null;
 				e.hce_squadCheck = level.maptime + regroup;       // no new leader until the squad pulls itself together
@@ -4127,7 +4184,7 @@ class HCES_EnemyBase : Actor abstract
 				e.HCE_StartPanic();
 				if(regroup > 0) e.hce_panicTics = max(e.hce_panicTics, min(regroup, 35 * 12));
 			}
-			if(e.bHCE_PairBond && !e.hce_bondMate && e.GetClass() == leader.GetClass()) e.HCE_BondRage(L);   // an unpaired brother nearby
+
 		}
 	}
 
@@ -4883,7 +4940,7 @@ class HCES_EnemyBase : Actor abstract
 	static bool HCE_IsSniperActor(Actor a)
 	{
 		let e = HCES_EnemyBase(a);
-		if(e) { int b; return HCE_WeaponKindOf(e.hce_dropWeapon, b) == HCE_WK_LONG && e.hce_type == 1; }
+		if(e) return e.hce_type == 1 && e.HCE_CarriedKind() == HCE_WK_LONG;
 		if(a && a.player && a.player.ReadyWeapon)
 		{
 			String wn = a.player.ReadyWeapon.GetClassName();
@@ -5003,7 +5060,7 @@ class HCES_EnemyBase : Actor abstract
 		{
 			double sp = l > 200 ? hce_runSpeed * 0.8 : hce_walkSpeed;
 			double ga = HCE_NavSteer(hce_srGoal) ? hce_navAng : atan2(dv.y, dv.x);
-			if(!HCE_Move(HCE_PickHeading(ga, ga), sp) && hce_stuckTics > 35 * 2) hce_srLook = level.maptime + 20;
+			if(!HCE_Move(HCE_PickHeading(ga, ga), sp) && HCE_BlockedLong()) hce_srLook = level.maptime + 20;
 			A_SetAngle(angle + clamp(DeltaAngle(angle, hce_moveAngle), -hce_turnRate, hce_turnRate), SPF_INTERPOLATE);
 			HCE_PickMoveAnim();
 			return;
@@ -5101,7 +5158,7 @@ class HCES_EnemyBase : Actor abstract
 			HCE_Move(HCE_PickHeading(toI, toI), hce_walkSpeed);
 			A_SetAngle(angle + clamp(DeltaAngle(angle, hce_moveAngle), -hce_turnRate, hce_turnRate), SPF_INTERPOLATE);
 			HCE_PickMoveAnim();
-			if(hce_stuckTics > 35 * 2) hce_invLook = level.maptime;
+			if(HCE_BlockedLong()) hce_invLook = level.maptime;
 			return true;
 		}
 		HCE_Brake();
@@ -5120,7 +5177,7 @@ class HCES_EnemyBase : Actor abstract
 	bool hce_pcMoving;
 	vector3 hce_pcGoal;
 
-	bool HCE_IsSniper() { int b; return hce_type == 1 && !bFRIENDLY && HCE_WeaponKindOf(hce_dropWeapon, b) == HCE_WK_LONG; }
+	bool HCE_IsSniper() { return hce_type == 1 && !bFRIENDLY && HCE_CarriedKind() == HCE_WK_LONG; }
 
 	// Finds a new sniper perch: samples rings of 192/320/448 units round the unit, keeps spots 384 to ~hce_rangeMax
 	// from the target that are walkable, free and have a line of fire, scoring height gain x2 plus distance.
@@ -5199,12 +5256,37 @@ class HCES_EnemyBase : Actor abstract
 	// Rallying: an Elite (or Brute) leader takes on the leaderless Grunts and Jackals of a fallen leader ("join
 	// me!"), cutting their panic short. HCE_LeaderDied calls it.
 	// ------------------------------------------------------------------
+	// Reuse the exact station vacated by a casualty. A lifetime join count
+	// eventually left every surviving leader "full", even in an empty room.
+	HCES_EnemyBase hce_stations[9];
+	int HCE_FreeStation()
+	{
+		int vacant = -1;
+		hce_squadCount = 0;
+		for(int i = 0; i < 9; i++)
+		{
+			let m = hce_stations[i];
+			if(m && m.health > 0 && m.hce_squadLead == self && m.hce_team == hce_team && m.HCE_IsFollowerType())
+				hce_squadCount++;
+			else
+			{
+				hce_stations[i] = null;
+				if(vacant < 0) vacant = i;
+			}
+		}
+		return vacant;
+	}
+
 	void HCE_JoinSquad(HCES_EnemyBase L)
 	{
 		static const double SA[] = { 150, -150, 115, -115, 175, -175, 135, -135, 160 };
 		static const double SD[] = { 72, 72, 104, 104, 130, 130, 160, 160, 185 };
+		if(!L || L.bFRIENDLY != bFRIENDLY || !HCE_SquadsEnabled() || L == hce_squadLead || L.health <= 0 || !L.bHCE_Leader || L.hce_team != hce_team || !HCE_IsFollowerType()) return;
+		int n = L.HCE_FreeStation();
+		if(n < 0) return;
 		hce_squadLead = L;
-		int n = L.hce_squadCount++ % 9;
+		L.hce_stations[n] = self;
+		L.hce_squadCount++;
 		hce_slotAng = SA[n]; hce_slotDist = SD[n] + L.radius;
 		hce_squadCheck = level.maptime + 35 * 3;
 	}
@@ -5213,12 +5295,14 @@ class HCES_EnemyBase : Actor abstract
 	// the fallen one's followers within 900, cutting any panic to 30-60 tics, and says JoinMe if it got anyone.
 	static void HCE_Rally(HCES_EnemyBase fallen)
 	{
+		let squads = CVar.FindCVar("hce_squads");
+		if(squads && !squads.GetBool()) return;
 		HCES_EnemyBase best = null; double bd = 1100;
 		let it = BlockThingsIterator.Create(fallen, 1100);
 		while(it.Next())
 		{
 			let e = HCES_EnemyBase(it.thing);
-			if(!e || e == fallen || !e.hce_enabled || e.health <= 0 || !e.bHCE_Leader || e.bFRIENDLY || e.hce_team != fallen.hce_team || e.hce_squadCount >= 9) continue;
+			if(!e || e == fallen || !e.hce_enabled || e.health <= 0 || !e.bHCE_Leader || e.bFRIENDLY || e.hce_team != fallen.hce_team || e.HCE_FreeStation() < 0) continue;
 			double d = e.Distance3D(fallen);
 			if(d < bd) { bd = d; best = e; }
 		}
@@ -5230,7 +5314,13 @@ class HCES_EnemyBase : Actor abstract
 			let e = HCES_EnemyBase(it.thing);
 			if(!e || !e.hce_enabled || e.health <= 0 || !e.HCE_IsFollowerType() || e.hce_team != best.hce_team) continue;
 			if(e.hce_squadLead && e.hce_squadLead != fallen && e.hce_squadLead.health > 0) continue;
+			// Nearby survivors can regroup when they can see the replacement.
+			// Preserve the no-leader panic delay even if a leader outside
+			// the original search radius moves within range.
+			if(!e.hce_squadLead && e.hce_squadCheck > level.maptime && e.hce_action == HCE_ACT_FLEE) continue;
+			if(e.Distance3D(best) > 900 || !e.CheckSight(best, SF_IGNOREVISIBILITY)) continue;
 			e.HCE_JoinSquad(best);
+			if(e.hce_squadLead != best) continue;
 			if(e.hce_action == HCE_ACT_FLEE) e.hce_panicTics = min(e.hce_panicTics, random(30, 60));
 			n++;
 		}
@@ -5513,7 +5603,9 @@ class HCES_EnemyBase : Actor abstract
 	void HCE_FaceTarget(double mul = 1.0)
 	{
 		if(!target) return;
-		double want = AngleTo(target);
+		bool remembered = !hce_canSee && hce_knownOf == target;
+		Vector3 delta = level.Vec3Diff(pos,hce_lastKnown);
+		double want = remembered ? VectorAngle(delta.x,delta.y) : AngleTo(target);
 		double d = DeltaAngle(angle, want);
 		double rate = hce_turnRate * mul;
 		A_SetAngle(angle + clamp(d, -rate, rate), SPF_INTERPOLATE);
@@ -5522,7 +5614,9 @@ class HCES_EnemyBase : Actor abstract
 		if(bHCE_Flying)
 		{
 			double dz = (target.pos.z + target.height * 0.5) - (pos.z + height * 0.6);
-			A_SetPitch(-atan2(dz, max(1, Distance2D(target))), SPF_INTERPOLATE);
+			if(remembered) dz=delta.z+target.height*0.5-height*0.6;
+			double aimPitch = -atan2(dz,max(1,remembered ? delta.xy.Length() : Distance2D(target)));
+			A_SetPitch(HCE_IsSentinel() ? pitch+clamp(aimPitch-pitch,-6,6) : aimPitch, SPF_INTERPOLATE);
 		}
 		else if(pitch != 0) A_SetPitch(0, SPF_INTERPOLATE);
 	}
@@ -5581,18 +5675,24 @@ class HCES_EnemyBase : Actor abstract
 	vector2 hce_stuckPos;
 	int     hce_stuckTics, hce_unstickTics;
 	double  hce_unstickAngle;
+	int hce_blockedSince, hce_lastMoveTry;
+	bool HCE_BlockedLong() { return hce_blockedSince > 0 && level.maptime-hce_blockedSince >= 2*TICRATE; }
 	// Every 18 tics of trying to move, if the unit covered less than 4 tics' worth of speed it is stuck: picks the
 	// most open of 8 headings round the target direction, forces it for 25 tics and flips the strafe side.
 	void HCE_StuckCheck(double spd)
 	{
+		if(spd<=0.5 || level.maptime-hce_lastMoveTry>8) hce_blockedSince=0;
+		hce_lastMoveTry=level.maptime;
 		if(hce_unstickTics > 0) { hce_unstickTics--; return; }
 		if(spd <= 0.5) { hce_stuckTics = 0; hce_stuckPos = pos.xy; return; }
 		if(++hce_stuckTics < 18) return;
 		hce_stuckTics = 0;
 		bool stuck = (pos.xy - hce_stuckPos).Length() < spd * 4;
 		hce_stuckPos = pos.xy;
-		if(!stuck) return;
-		double toT = target ? AngleTo(target) : angle;
+		if(!stuck || HCE_OnMovingLift()) { hce_blockedSince=0; return; }
+		if(!hce_blockedSince) hce_blockedSince=max(1,level.maptime-17);
+		else if(HCE_BlockedLong()) { hce_navNode=-1; hce_detourTics=0; }
+		double toT = target && hce_canSee ? AngleTo(target) : angle;
 		double best = toT, bc = -1;
 		for(int i = 0; i < 8; i++)
 		{
@@ -5730,7 +5830,7 @@ class HCES_EnemyBase : Actor abstract
 	{
 		if(bNOGRAVITY || bFLOAT || bTHRUACTORS || hce_ride) return false;
 		if(!hce_hulls) hce_hulls = HCE_Hulls.Get();
-		return hce_hulls.Count() > 0 && !HCES_Math.Has(self, 'HDEMP_MarineBoarding');
+		return hce_hulls.Count() > 0 && !HCE_IsBoarding(self);
 	}
 	bool HCE_HullStep(vector2 np)
 	{
@@ -6234,14 +6334,38 @@ class HCES_EnemyBase : Actor abstract
 			double r = radius + 24 * k; if(r > dl) break;
 			vector2 q = pos.xy + dir * r;
 			let sq = level.PointInSector(q); if(!sq) continue;
-			double z = sq.floorplane.ZAtPoint(q);
+			double z = max(sq.floorplane.ZAtPoint(q),sq.NextLowestFloorAt(q.x,q.y,pos.z+height+24));
 			if(z > top) top = z;
 		}
 		return top > pos.z - 8 ? top : -1e9;
 	}
 	void HCE_Hover()
 	{
-		if(!hce_flySlot) hce_flySlot = 1 + (int(SpawnPoint.x * 0.37 + SpawnPoint.y * 0.61 + level.maptime * 7 + radius) & 0x7fff) % 5;
+		if(!hce_flySlot)
+		{
+			hce_flySlot = 1 + (int(SpawnPoint.x * 0.37 + SpawnPoint.y * 0.61 + level.maptime * 7 + radius) & 0x7fff) % 5;
+			// Same-tic Sentinel groups used to pick identical directions
+			// and bob in sync. Fill the least occupied nearby layer first.
+			if(HCE_IsSentinel())
+			{
+				int slots[5];
+				for(int k=0; k<5; k++) slots[k]=0;
+				let group = BlockThingsIterator.Create(self, 480);
+				while(group.Next())
+				{
+					let peer = HCES_EnemyBase(group.thing);
+					if(!peer || peer == self || peer.health <= 0 || !peer.bHCE_Flying || !peer.HCE_IsSentinel()
+						|| peer.hce_team != hce_team || peer.bFRIENDLY != bFRIENDLY || peer.Distance3D(self) > 480) continue;
+					if(peer.hce_flySlot >= 1 && peer.hce_flySlot <= 5) slots[peer.hce_flySlot-1]++;
+				}
+				int firstSlot = hce_flySlot - 1;
+				for(int k=1; k<5; k++)
+				{
+					int slot = (firstSlot + k) % 5;
+					if(slots[slot] < slots[hce_flySlot-1]) hce_flySlot = slot + 1;
+				}
+			}
+		}
 		double layer = (hce_flySlot - 3) * 30.0;
 		if(!((level.maptime + hce_flySlot) & 3))
 		{
@@ -6279,7 +6403,26 @@ class HCES_EnemyBase : Actor abstract
 		// three times the height between them, and a flier held at a rock face sank back below its top)
 		bINFLOAT = true;
 		if(hce_flyOver > -1e8) want = max(want, min(ceilingz - height - 8, hce_flyOver + 40));
-		vel.z = clamp((want - pos.z) * 0.08, -3, 3) + sin(level.maptime * 6) * 0.15 + clamp(hce_flyApart.z, -1, 1);
+		double phaseOffset = 0;
+		if(HCE_IsSentinel())
+		{
+			// Use a stable reference when idle instead of adding layer to
+			// the current height on every tick. Don't follow unseen targets.
+			double low = floorz + 4, high = max(low, ceilingz - height - 8);
+			double anchorZ = floorz + hce_flyHeight;
+			if(target && target.health > 0 && hce_canSee) anchorZ = max(anchorZ, target.pos.z + target.height * 0.6);
+			// Compress the formation through low passages instead of clamping all slots to the same ceiling.
+			double stepZ = min(30.,(high-low)/4);
+			anchorZ=clamp(anchorZ,low+2*stepZ,high-2*stepZ);
+			want = clamp(max(anchorZ+(hce_flySlot-3)*stepZ,hce_flyOver+8),low,high);
+			phaseOffset = hce_flySlot * 72;
+		}
+		vel.z = clamp((want - pos.z) * 0.08, -3, 3) + sin(level.maptime * 6 + phaseOffset) * 0.15 + clamp(hce_flyApart.z, -1, 1);
+		if(HCE_IsSentinel())
+		{
+			if(pos.z+height >= ceilingz-3) vel.z=min(vel.z,-0.6);
+			if(pos.z <= floorz+2 && ceilingz-floorz > height+6) vel.z=max(vel.z,0.6);
+		}
 		double al = hce_flyApart.xy.Length();
 		if(al > 0.01)
 		{
@@ -6611,8 +6754,7 @@ class HCES_EnemyBase : Actor abstract
 		if(bHCE_Leader || hce_type == 0) return HCE_ROLE_SHOCK;
 		if(bHCE_Flying) return HCE_ROLE_SKIRMISH;
 		if(bHCE_FrontShield && hce_frontShieldHP > 0) return HCE_ROLE_SHIELD;
-		int b;
-		int k = HCE_WeaponKindOf(hce_dropWeapon, b);
+		int k = HCE_CarriedKind();
 		if(k == HCE_WK_HEAVY) return HCE_ROLE_HEAVY;
 		if(k == HCE_WK_LONG && hce_type == 1) return HCE_ROLE_SKIRMISH;
 		return HCE_ROLE_LINE;
@@ -6632,11 +6774,13 @@ class HCES_EnemyBase : Actor abstract
 			moveA = toT + 80 * (hce_strafeDir != 0 ? hce_strafeDir : 1); spd = hce_runSpeed * 0.8;
 			return true;
 		}
+		if(!HCE_SquadsEnabled()) return false;
 		if(bHCE_Leader && !hce_lance && HCE_TacticsOn()) HCE_Lance.Get(self);
 		HCES_EnemyBase L = bHCE_Leader ? self : HCE_SquadLeader();
 		if(!L || L.health <= 0) return false;
 		let ln = L.hce_lance;
-		if(!ln || ln.phase == HCE_Lance.PH_NONE || !ln.target) return false;
+		if(!ln || ln.phase == HCE_Lance.PH_NONE || !ln.target || ln.target != target
+			|| !L.hce_canSee || L.hce_knownOf != ln.target) return false;
 		double ang = L.AngleTo(ln.target);
 		vector2 fw = AngleToVector(ang, 1), side = AngleToVector(ang + 90, 1);
 		double mid = (hce_rangeMin + hce_rangeMax) * 0.5;
@@ -6676,6 +6820,12 @@ class HCES_EnemyBase : Actor abstract
 			if(!HCE_Toward(spot, moveA, spd, 256)) spd = 0;
 			return true;
 		case HCE_ROLE_SHIELD:
+			// Leave the front slot while the wrist shield is down.
+			if(bHCE_FrontShield && hce_frontShieldHP<=0)
+			{
+				spot = L.pos.xy - fw*64 + side*(hce_strafeDir*56);
+				break;
+			}
 			// the shield wall, shoulder to shoulder ahead of the leader, toward the enemy
 			spot = L.pos.xy + fw * 110 + side * ((i - (n - 1) * 0.5) * 46);
 			break;
@@ -7117,28 +7267,51 @@ class HCES_EnemyBase : Actor abstract
 		return e && e.hce_enabled && e.hce_team == hce_team && !HCE_IsEnemy(a);
 	}
 
-	// True when the projectile's class name has an explosive key (rockets, Hydra, grenades, stickies, fuel rods, Plasma
-	// Casters, charged plasma). To add one, edit key[].
-	bool HCE_ExplosiveWeapon()
+	// A weapon swap can change either name independently. Cache only
+	// classifications, never distances, ammo, sight or target state.
+	transient Name hce_classifiedShot, hce_classifiedDrop;
+	transient int hce_blastRange, hce_shortRange, hce_dropKind;
+	transient bool hce_shotKnown, hce_dropKnown;
+
+	int HCE_CarriedKind()
+	{
+		if(!hce_dropKnown || hce_classifiedDrop != hce_dropWeapon)
+		{
+			int base;
+			hce_dropKind = HCE_WeaponKindOf(hce_dropWeapon, base);
+			hce_classifiedDrop = hce_dropWeapon;
+			hce_dropKnown = true;
+		}
+		return hce_dropKind;
+	}
+
+	// Classify once per projectile name. A positive minimum range also
+	// marks an explosive weapon for vehicle targeting and blast safety.
+	void HCE_ClassifyShot()
 	{
 		String p = String.Format("%s", hce_projectile);
 		p = p.MakeLower();
-		static const String key[] = { "rocket", "hydra", "grenade", "40mm", "stickydet", "fuelrod", "plasmacaster", "chargedplasma", "mortar" };
-		for(int i = 0; i < key.Size(); i++) if(p.IndexOf(key[i]) >= 0) return true;
-		return false;
+		hce_classifiedShot = hce_projectile;
+		hce_shotKnown = true;
+		if(p.IndexOf("rocket") >= 0 || p.IndexOf("hydra") >= 0 || p.IndexOf("fuelrod") >= 0 || p.IndexOf("mortar") >= 0) hce_blastRange = 320;
+		else if(p.IndexOf("chargedplasma") >= 0) hce_blastRange = 150;
+		else if(p.IndexOf("grenade") >= 0 || p.IndexOf("40mm") >= 0 || p.IndexOf("stickydet") >= 0 || p.IndexOf("plasmacaster") >= 0) hce_blastRange = 256;
+		else hce_blastRange = 0;
+
+		if(p.IndexOf("shotgunpellet") >= 0 || p.IndexOf("buckshot") >= 0) hce_shortRange = 560;
+		else if(p.IndexOf("scattershot") >= 0) hce_shortRange = 640;
+		else if(p.IndexOf("flame") >= 0) hce_shortRange = 420;
+		else hce_shortRange = 0;
 	}
+	bool HCE_ExplosiveWeapon() { return HCE_MinRange() > 0; }
 
 	// Its greatest distance to fire a short-ranged gun at (the user's "Maximum range for short-range guns"): shotguns
 	// past their spread, the flamethrower past its flames' reach, are not fired from across the map; the shooter
 	// closes in first. 0 for any other gun.
 	double HCE_ShortReach()
 	{
-		String p = String.Format("%s", hce_projectile);
-		p = p.MakeLower();
-		if(p.IndexOf("shotgunpellet") >= 0 || p.IndexOf("buckshot") >= 0) return 560;
-		if(p.IndexOf("scattershot") >= 0) return 640;
-		if(p.IndexOf("flame") >= 0) return 420;
-		return 0;
+		if(!hce_shotKnown || hce_classifiedShot != hce_projectile) HCE_ClassifyShot();
+		return hce_shortRange;
 	}
 	double HCE_Reach() { double r = HCE_ShortReach(); return r > 0 ? min(hce_maxRange, r) : hce_maxRange; }
 
@@ -7146,10 +7319,17 @@ class HCES_EnemyBase : Actor abstract
 	// looked up by name: none without HDE-Maps) gets a plasma pistol's overcharge (its EMP stops the vehicle) three
 	// times as often, grenades twice as often (a plasma grenade stuck to it), and the explosive weapons' fire before
 	// any target on foot, aimed at it, not at its feet.
+	// The multiplayer pack is optional. Resolve its tokens at runtime.
+	static bool HCE_IsBoarding(Actor o)
+	{
+		Name boardingName = 'HDEMP_MarineBoarding';
+		class<Inventory> token = boardingName;
+		return o && token && o.FindInventory(token);
+	}
 	static bool HCE_Rides(Actor o)
 	{
 		if(!o) return false;
-		Name rn = 'HDEMP_Riding'; class<Inventory> rc = rn;      // (by name at run time: the Standalone doesn't have it)
+		Name rideName = 'HDEMP_Riding'; class<Inventory> rc = rideName;
 		return rc && o.FindInventory(rc);
 	}
 	bool HCE_TargetRides() { return HCE_Rides(target); }
@@ -7218,12 +7398,8 @@ class HCES_EnemyBase : Actor abstract
 	}
 	double HCE_MinRange()
 	{
-		if(!HCE_ExplosiveWeapon()) return 0;
-		String p = String.Format("%s", hce_projectile);
-		p = p.MakeLower();
-		if(p.IndexOf("rocket") >= 0 || p.IndexOf("hydra") >= 0 || p.IndexOf("fuelrod") >= 0 || p.IndexOf("mortar") >= 0) return 320;
-		if(p.IndexOf("chargedplasma") >= 0) return 150;
-		return 256;                     // grenades, the 40mm, stickies, Plasma Casters
+		if(!hce_shotKnown || hce_classifiedShot != hce_projectile) HCE_ClassifyShot();
+		return hce_blastRange;
 	}
 
 	// a friend within r of a spot (a grenade's landing point)
@@ -7970,10 +8146,11 @@ class HCES_EnemyBase : Actor abstract
 
 	// Says the voice line 'HCE/<voice>/<ev>' with the given chance, unless this actor's voice cooldown is running (force
 	// ignores it). Group callouts (HCE_GroupCallout) go through HCE_Callouts so one speaker says it for the group.
+	Name hce_recentLine; int hce_repeatAfter;
 	virtual void HCE_Say(Name ev, double chance = 1.0, int cooldown = 70, bool force = false)
 	{
 		if(hce_voice == 'None' || hce_voice == '') return;
-		if(!force && level.maptime < hce_voiceTics) return;
+		if(!force && (level.maptime < hce_voiceTics || (ev == hce_recentLine && level.maptime < hce_repeatAfter))) return;
 		if(frandom(0, 1) > chance) return;
 		if(HCE_GroupCallout(ev)) { HCE_Callouts.Claim(self, ev, cooldown, force); return; }
 		HCE_SayNow(ev, cooldown, force);
@@ -7985,6 +8162,7 @@ class HCES_EnemyBase : Actor abstract
 	{
 		if(health <= 0 && ev != 'Death' && ev != 'DeathHard') return;
 		if(HCE_CVarF('hce_debugvoice', 0) > 0) Console.Printf("HCEVOICE t%d %s %s", level.maptime, GetClassName(), ev);
+		hce_recentLine=ev; hce_repeatAfter=level.maptime+6*TICRATE;
 		String snd = String.Format("HCE/%s/%s", hce_voice, ev);
 		A_StartSound(snd, CHAN_VOICE, force ? 0 : CHANF_NOSTOP, 1.0, 0.6);   // dialogue carries further than ATTN_NORM
 		hce_voiceTics = level.maptime + max(cooldown, 35);
@@ -10303,7 +10481,7 @@ class HCES_EnemyBase : Actor abstract
 	// True when HDE's weapon preset lets this gun exist (or presets are off / no resolver). 'None' is always allowed.
 	static bool HCE_PresetAllows(Name w)
 	{
-		if(w == 'None' || w == '' || !HCE_PresetsOn()) return true;
+		if(!HCE_WEAPON_PICKUPS || w == 'None' || w == '' || !HCE_PresetsOn()) return true;
 		let r = HCE_SharedResolver();
 		return !r || r.WeaponAllowed(w);
 	}
@@ -10404,7 +10582,7 @@ class HCES_EnemyBase : Actor abstract
 	// the weapon class an actor on the ground gives (a weapon lying in the map, an HDE drop), or 'None'
 	Name HCE_GroundWeaponClass(Actor a)
 	{
-		if(!a) return 'None';
+		if(!HCE_WEAPON_PICKUPS || !a) return 'None';
 		let w = Weapon(a);
 		if(w) return w.Owner ? 'None' : a.GetClassName();
 		if(!hce_resolverTried) { hce_resolverTried = true; hce_resolver = HCE_SharedResolver(); }
@@ -10533,7 +10711,7 @@ class HCES_EnemyBase : Actor abstract
 	{
 		HCE_HealthScan();
 		if(hce_scavItem) return;
-		if(!HCE_HasLoadouts() || level.maptime < hce_scavCooldown || hce_projectile == 'None' || hce_dropWeapon == 'None'
+		if(!HCE_WEAPON_PICKUPS || !HCE_HasLoadouts() || level.maptime < hce_scavCooldown || hce_projectile == 'None' || hce_dropWeapon == 'None'
 			|| hce_berserk || hce_sleeping || bHCE_Flying || bFRIENDLY != (hce_team == HCE_TEAM_HUMAN) || hce_betrayed) return;
 		if(hce_action != HCE_ACT_IDLE && hce_action != HCE_ACT_FOLLOW && hce_action != HCE_ACT_FIGHT && hce_action != HCE_ACT_SEARCH) return;
 		if(target && hce_canSee && Distance3D(target) < 640) return;          // not with an enemy in its face
@@ -10678,6 +10856,7 @@ class HCES_EnemyBase : Actor abstract
 	{
 		if(hce_gunDropped) return;             // once: a gun arm shot off already dropped it (a revived Flood form too)
 		hce_gunDropped = true;
+		if(!HCE_WEAPON_PICKUPS) return;
 		CVar cv = CVar.FindCVar("hce_dropweapons");
 		if(cv && !cv.GetBool()) return;
 		Name dw = HCE_PresetDrop(hce_dropWeapon);             // a gun the HDE preset leaves out: an allowed one of its tier
@@ -10697,6 +10876,7 @@ class HCES_EnemyBase : Actor abstract
 	// (the first of four directions with 32+ units of clearance) so HDE's drop culling doesn't delete it.
 	void HCE_Toss(class<Actor> c, bool always = false)
 	{
+		if(!HCE_WEAPON_PICKUPS) return;
 		// spawned at the feet. HDE's pickup system treats a weapon that appears within its radius (10) of a
 		// dying monster as an enemy drop and deletes half of them on its first tic; 'always' drops it just
 		// clear of the body (a short way out to one side, where there is room) so it is always kept
@@ -11189,6 +11369,10 @@ class HCES_EnemyBase : Actor abstract
 	// resurrection countdown.
 	void HCE_CorpseTick()
 	{
+		// Repair spent forms in earlier saves without another death event.
+		// A live host, a feigning combat form or a reviving body is excluded.
+		if(health > 0 && bCORPSE && hce_detonated && hce_gibbed && !bSHOOTABLE && HCE_BurstsOnDeath())
+			health = 0;
 		if(!hce_corpseInit) HCE_SetUpCorpse();
 		if(hce_gibHideTics > 0 && --hce_gibHideTics == 0) { bInvisible = true; A_SetRenderStyle(0, STYLE_None); }
 		// a downed Sentinel blows apart as it hits the ground (or in the air, 2 s on); not while it derezzes
@@ -11316,26 +11500,28 @@ class HCE_Lance : Thinker
 	override void Tick()
 	{
 		if(!leader || leader.health <= 0) { Destroy(); return; }
+		if(!leader.HCE_SquadsEnabled() || !leader.HCE_TacticsOn() || !leader.bHCE_Leader)
+		{
+			leader.hce_lance = null; Destroy(); return;
+		}
 		int t = level.maptime;
-		if(t % 17 == 0)
+		if((t + leader.hce_perfSeed) % 17 == 0)
 		{
 			for(int k = members.Size() - 1; k >= 0; k--)
-				if(!members[k] || members[k].health <= 0 || members[k].hce_squadLead != leader) members.Delete(k);
+				if(!members[k] || members[k].health <= 0 || members[k].hce_squadLead != leader || members[k].Distance3D(leader)>1024) members.Delete(k);
 			let it = BlockThingsIterator.Create(leader, 1024);
 			while(it.Next())
 			{
 				let e = HCES_EnemyBase(it.thing);
-				if(e && e != leader && e.health > 0 && e.hce_squadLead == leader && members.Find(e) == members.Size()) members.Push(e);
+				if(e && e != leader && e.health > 0 && e.hce_squadLead == leader && e.Distance3D(leader)<=1024 && members.Find(e) == members.Size()) members.Push(e);
 			}
 			shields = 0;
 			for(int k = 0; k < members.Size(); k++) if(members[k].HCE_Role() == HCES_EnemyBase.HCE_ROLE_SHIELD) shields++;
 		}
 		target = leader.target;
-		if(!target || target.health <= 0 || !members.Size())
-		{
-			if(phase != PH_NONE && (!target || t - leader.hce_lastSeen > 35 * 8)) phase = PH_NONE;
-			if(!target || target.health <= 0) return;          // (a dead target was massed fire on for up to 8 s)
-		}
+		if(!target || !members.Size() || !leader.HCE_IsEnemy(target) || leader.hce_knownOf != target
+			|| t - leader.hce_lastSeen > 8*TICRATE) { phase = PH_NONE; return; }
+		if(!leader.hce_canSee) return;
 		if(phase == PH_NONE)
 		{
 			if(!members.Size() || t - leader.hce_lastSeen > 35) return;
@@ -11347,7 +11533,12 @@ class HCE_Lance : Thinker
 			for(int k = 0; k < members.Size(); k++)
 			{
 				let e = members[k];
-				if(e.target != target && e.Distance3D(target) < 1536) { e.target = target; e.hce_lastKnown = target.pos; }
+				if(!e || e.health<=0 || e.hce_squadLead != leader || e.target == target || !e.HCE_IsEnemy(target)) continue;
+				if(e.hce_sleeping || e.hce_action == HCE_ACT_FLEE || e.hce_focusTarget) continue;
+				if(e.target && e.HCE_IsEnemy(e.target) && (e.hce_canSee || t-e.hce_lastSeen < 2*TICRATE)) continue;
+				if(e.Distance3D(leader)>1024 || (e.pos-leader.hce_lastKnown).Length()>=1536) continue;
+				e.target = target; e.hce_knownOf = target; e.hce_canSee = false;
+				e.hce_lastKnown = leader.hce_lastKnown;
 			}
 		double td = leader.Distance2D(target);
 		bool closing = td < lastTD - 2;
@@ -12220,6 +12411,32 @@ class HCE_Callouts : Thinker
 // waypoint its next step toward it; kept for the level (the graph doesn't change), so a whole wave heading for one
 // player costs one search.
 // ----------------------------------------------------------------------
+// Optional handoff from HDE-Maps while it publishes nodes in batches.
+// The level thinker owns the data, so no partial graph can cross levels.
+class HCE_NavPublish : Service
+{
+	override int GetInt(String request, String stringArg, int intArg, double doubleArg, Object objectArg, Name nameArg)
+	{
+		if(request != "row") return 0;
+		let node = Actor(objectArg);
+		if(!node || intArg < 0 || intArg >= int(doubleArg)) return 0;
+		let it = ThinkerIterator.Create("HCE_NavGraph", Thinker.STAT_INFO);
+		let g = HCE_NavGraph(it.Next());
+		if(intArg == 0)
+		{
+			if(g && !g.none) return 0;
+			if(g) g.Destroy();
+			g = new("HCE_NavGraph"); g.ChangeStatNum(Thinker.STAT_INFO);
+			g.none = true;
+		}
+		if(!g || !g.none || g.nodes.Size() != intArg) return 0;
+		g.nodes.Push(node); g.nx.Push(node.pos.x); g.ny.Push(node.pos.y); g.nz.Push(node.pos.z);
+		g.ReadLinks(stringArg, intArg, int(doubleArg));
+		if(g.nodes.Size() == int(doubleArg)) g.FinishLinks();
+		return 1;
+	}
+}
+
 class HCE_NavGraph : Thinker
 {
 	Array<Actor> nodes;
@@ -12248,8 +12465,16 @@ class HCE_NavGraph : Thinker
 		String cn = "HDEMP_BotNode";
 		class<Actor> nc = cn;
 		if(!nc) return;
-		let it = ThinkerIterator.Create(nc); Actor a;
+		// HDE Maps parks static waypoints just below the ticking range.
+		// Use the normal list for older packs and saved games.
+		let it = ThinkerIterator.Create(nc, Thinker.STAT_FIRST_THINKING - 1);
+		Actor a;
 		Array<Actor> found; while(a = Actor(it.Next())) found.Push(a);
+		if(!found.Size())
+		{
+			it = ThinkerIterator.Create(nc);
+			while(a = Actor(it.Next())) found.Push(a);
+		}
 		int n = found.Size(); if(n < 2) return;
 		for(int i = 0; i < n; i++) { nodes.Push(null); nx.Push(0); ny.Push(0); nz.Push(0); }
 		for(int i = 0; i < n; i++)
@@ -12258,29 +12483,38 @@ class HCE_NavGraph : Thinker
 			if(k < 0 || k >= n || nodes[k]) return;              // not published (an older maps pack)
 			nodes[k] = found[i]; nx[k] = found[i].pos.x; ny[k] = found[i].pos.y; nz[k] = found[i].pos.z;
 		}
-		// the links, turned round
-		Array<int> from, to; Array<double> cost;
-		for(int i = 0; i < n; i++)
+		for(int i = 0; i < n; i++) ReadLinks(nodes[i].GetTag(""), i, n);
+		FinishLinks();
+	}
+
+	// Both the name-based loader and the incremental handoff accept the
+	// same to:cost tags and preserve the same edge and tie-break order.
+	Array<int> loadFrom, loadTo; Array<double> loadCost;
+	void ReadLinks(String t, int i, int n)
+	{
+		if(t.Length() == 0) return;
+		Array<String> ls; t.Split(ls, ",");
+		for(int l = 0; l < ls.Size(); l++)
 		{
-			String t = nodes[i].GetTag("");
-			if(t.Length() == 0) continue;
-			Array<String> ls; t.Split(ls, ",");
-			for(int l = 0; l < ls.Size(); l++)
-			{
-				Array<String> p; ls[l].Split(p, ":");
-				if(p.Size() != 2) continue;
-				int j = p[0].ToInt(); if(j < 0 || j >= n) continue;
-				from.Push(i); to.Push(j); cost.Push(max(1, p[1].ToDouble()));
-			}
+			Array<String> p; ls[l].Split(p, ":");
+			if(p.Size() != 2) continue;
+			int j = p[0].ToInt(); if(j < 0 || j >= n) continue;
+			loadFrom.Push(i); loadTo.Push(j); loadCost.Push(max(1, p[1].ToDouble()));
 		}
-		if(!from.Size()) return;
+	}
+	void FinishLinks()
+	{
+		int n = nodes.Size();
+		if(!loadFrom.Size()) return;
 		for(int i = 0; i < n; i++) { rStart.Push(0); rCount.Push(0); }
-		for(int l = 0; l < to.Size(); l++) rCount[to[l]]++;
+		for(int l = 0; l < loadTo.Size(); l++) rCount[loadTo[l]]++;
 		int acc = 0; for(int i = 0; i < n; i++) { rStart[i] = acc; acc += rCount[i]; rCount[i] = 0; }
-		for(int l = 0; l < to.Size(); l++) { rAdj.Push(0); rCost.Push(0); }
-		for(int l = 0; l < to.Size(); l++) { int j = to[l], at = rStart[j] + rCount[j]++; rAdj[at] = from[l]; rCost[at] = cost[l]; }
+		rAdj.Resize(loadTo.Size()); rCost.Resize(loadTo.Size());
+		for(int l = 0; l < loadTo.Size(); l++) { int j = loadTo[l], at = rStart[j] + rCount[j]++; rAdj[at] = loadFrom[l]; rCost[at] = loadCost[l]; }
 		none = false;
-		if(developer) Console.Printf("Halo CE enemies: the map's waypoint graph, %d waypoints, %d links", n, from.Size());
+		if(developer) Console.Printf("Halo CE enemies: the map's waypoint graph, %d waypoints, %d links", n, loadFrom.Size());
+		loadFrom.Clear(); loadTo.Clear(); loadCost.Clear();
+		IndexWaypoints();
 	}
 
 	vector3 Pos(int i) { return (nx[i], ny[i], nz[i]); }
@@ -12297,16 +12531,80 @@ class HCE_NavGraph : Thinker
 	}
 
 	// the waypoint nearest p (within 160 up or down); with 'seer', only one it can see, and within 1200
+	// Visibility searches have a hard 1200-unit radius. Keep the surrounding
+	// nine cells in node order, including ties. Distant goals can still use
+	// the full scan. This data is derived from the immutable navigation graph.
+	const CELL_WIDTH = 1200;
+	transient Array<int> cellStart, cellNode;
+	transient Vector2 cellOrigin;
+	transient int columns, rows;
+	transient bool indexed;
+	void IndexWaypoints()
+	{
+		indexed = true;
+		cellStart.Clear(); cellNode.Clear();
+		if(nodes.Size() < 256) return;
+		Vector2 lo = (nx[0], ny[0]), hi = lo;
+		for(int i = 1; i < nodes.Size(); i++)
+		{
+			lo.x = min(lo.x, nx[i]); lo.y = min(lo.y, ny[i]);
+			hi.x = max(hi.x, nx[i]); hi.y = max(hi.y, ny[i]);
+		}
+		cellOrigin = (floor(lo.x) - CELL_WIDTH, floor(lo.y) - CELL_WIDTH);
+		columns = int((hi.x - cellOrigin.x) / CELL_WIDTH) + 2;
+		rows = int((hi.y - cellOrigin.y) / CELL_WIDTH) + 2;
+		if(columns <= 0 || rows <= 0 || columns > 8192 / rows) return;
+		int size = rows * columns;
+		Array<int> cursor;
+		cellStart.Resize(size + 1); cursor.Resize(size);
+		for(int pass = 0; pass < 2; pass++)
+		{
+			for(int i = 0; i < nodes.Size(); i++)
+			{
+				int c = Cell((nx[i], ny[i]));
+				for(int y = -1; y <= 1; y++)
+				for(int x = -1; x <= 1; x++)
+				{
+					int k = c + y * columns + x;
+					if(pass) { cellNode[cursor[k]] = i; cursor[k]++; }
+					else cellStart[k+1]++;
+				}
+			}
+			if(!pass)
+			{
+				for(int k = 0; k < size; k++) { cursor[k] = cellStart[k]; cellStart[k+1] += cellStart[k]; }
+				cellNode.Resize(cellStart[size]);
+			}
+		}
+	}
+	int Cell(Vector2 p)
+	{
+		p -= cellOrigin;
+		if(p.x < 0 || p.y < 0 || p.x >= columns * CELL_WIDTH || p.y >= rows * CELL_WIDTH) return -1;
+		return int(p.y / CELL_WIDTH) * columns + int(p.x / CELL_WIDTH);
+	}
+
 	int Nearest(vector3 p, Actor seer)
 	{
 		int best = -1; double bd = 1e18;
 		Array<int> ci; Array<double> cd;
-		for(int i = 0; i < nodes.Size(); i++)
+		if(!indexed) IndexWaypoints(); // first query after restoring a save
+		int cell = cellStart.Size() ? Cell(p.xy) : -1;
+		for(int pass = 0; pass < 2; pass++)
 		{
-			double dz = abs(nz[i] - p.z); if(dz > 160) continue;
-			double d = (nx[i] - p.x) * (nx[i] - p.x) + (ny[i] - p.y) * (ny[i] - p.y) + dz * dz * 4;
-			if(!seer) { if(d < bd) { bd = d; best = i; } continue; }
-			if(d < 1200 * 1200) { ci.Push(i); cd.Push(d); }
+			int first = cell < 0 ? 0 : cellStart[cell];
+			int last = cell < 0 ? nodes.Size() : cellStart[cell+1];
+			for(int j = first; j < last; j++)
+			{
+				int i = cell < 0 ? j : cellNode[j];
+				double dz = abs(nz[i] - p.z); if(dz > 160) continue;
+				double dx = nx[i] - p.x, dy = ny[i] - p.y;
+				double d = dx * dx + dy * dy + dz * dz * 4;
+				if(!seer) { if(d < bd) { bd = d; best = i; } continue; }
+				if(d < CELL_WIDTH * CELL_WIDTH) { ci.Push(i); cd.Push(d); }
+			}
+			if(seer || cell < 0 || bd < CELL_WIDTH * CELL_WIDTH) break;
+			cell = -1; bd = 1e18; best = -1;
 		}
 		if(!seer) return best;
 		// seen: the nearest few it can see (checked nearest first, at most 12 sight checks)
@@ -12343,48 +12641,58 @@ class HCE_NavGraph : Thinker
 	{
 		int n = nodes.Size(), base = nextOf.Size();
 		goals.Push(goal);
-		Array<double> dist; Array<bool> done;
-		for(int i = 0; i < n; i++) { nextOf.Push(-1); dist.Push(1e18); done.Push(false); }
+		Array<double> dist;
+		for(int i = 0; i < n; i++) { nextOf.Push(-1); dist.Push(1e18); }
 		dist[goal] = 0; nextOf[base + goal] = goal;
 		// a binary heap of (distance, node), stale entries skipped
 		hk.Clear(); hv.Clear(); Push(0, goal);
 		while(hk.Size())
 		{
 			double ud = hk[0]; int u = hv[0]; Pop();
-			if(done[u]) continue;
-			done[u] = true;
-			for(int k = rStart[u]; k < rStart[u] + rCount[u]; k++)
+			// Only strict improvements enter the heap.
+			if(ud > dist[u]) continue;
+			int end = rStart[u] + rCount[u];
+			for(int k = rStart[u]; k < end; k++)
 			{
-				int v = rAdj[k]; double nd = ud + rCost[k];
-				if(blkU.Size() && Blocked(v, u)) continue;           // (v leads to u: a link the walkers can't take)
-				if(nd < dist[v]) { dist[v] = nd; nextOf[base + v] = u; Push(nd, v); }
+				int v = rAdj[k];
+				if(dist[v] <= ud) continue; // all link costs are positive
+				double nd = ud + rCost[k];
+				if(nd >= dist[v] || (blkU.Size() && Blocked(v, u))) continue;
+				dist[v] = nd; nextOf[base + v] = u; Push(nd, v);
 			}
 		}
 	}
-	Array<double> hk; Array<int> hv;
+	// Move parents or children into the empty slot. Strict comparisons
+	// preserve node order on ties, including when siblings cost the same.
+	transient Array<double> hk;
+	transient Array<int> hv;
 	void Push(double k, int v)
 	{
+		int i = hk.Size();
 		hk.Push(k); hv.Push(v);
-		int i = hk.Size() - 1;
 		while(i > 0)
 		{
-			int p = (i - 1) / 2; if(hk[p] <= hk[i]) break;
-			double tk = hk[p]; hk[p] = hk[i]; hk[i] = tk; int tv = hv[p]; hv[p] = hv[i]; hv[i] = tv; i = p;
+			int parent = (i - 1) / 2;
+			if(hk[parent] <= k) break;
+			hk[i] = hk[parent]; hv[i] = hv[parent]; i = parent;
 		}
+		hk[i] = k; hv[i] = v;
 	}
 	void Pop()
 	{
-		int last = hk.Size() - 1;
-		hk[0] = hk[last]; hv[0] = hv[last]; hk.Pop(); hv.Pop();
-		int n = hk.Size(), i = 0;
-		while(true)
+		int n = hk.Size() - 1;
+		double k = hk[n]; int v = hv[n];
+		hk.Pop(); hv.Pop();
+		if(!n) return;
+		int i = 0;
+		while(i * 2 + 1 < n)
 		{
-			int l = i * 2 + 1, r = l + 1, m = i;
-			if(l < n && hk[l] < hk[m]) m = l;
-			if(r < n && hk[r] < hk[m]) m = r;
-			if(m == i) break;
-			double tk = hk[m]; hk[m] = hk[i]; hk[i] = tk; int tv = hv[m]; hv[m] = hv[i]; hv[i] = tv; i = m;
+			int child = i * 2 + 1;
+			if(child + 1 < n && hk[child+1] < hk[child]) child++;
+			if(hk[child] >= k) break;
+			hk[i] = hk[child]; hv[i] = hv[child]; i = child;
 		}
+		hk[i] = k; hv[i] = v;
 	}
 }
 
@@ -12521,8 +12829,10 @@ class HCE_DropTimer : Actor
 	override void Tick()
 	{
 		if(isFrozen()) return;
-		// (its first tics: the drop replaced by HDE's pickup, adopted where it lies)
-		if((!item || item.bDestroyed) && GetAge() < 8)
+		// Only HDE replaces new drops with its pickup proxy. Standalone
+		// must never adopt a neighbouring pickup from a different mod.
+		bool follow = HCES_EnemyBase.HCE_WEAPON_PICKUPS && GetAge() < 8;
+		if(follow && (!item || item.bDestroyed))
 		{
 			let bi = BlockThingsIterator.Create(self, 64);
 			while(bi.Next())
@@ -12534,7 +12844,8 @@ class HCE_DropTimer : Actor
 		}
 		let inv = Inventory(item);
 		if(!item || item.bDestroyed || (inv && inv.Owner)) { Destroy(); return; }
-		SetOrigin(item.pos, false);
+		// After the swap window the timer only needs the item reference.
+		if(follow) SetOrigin(item.pos, false);
 		if(--left <= 0) { item.Destroy(); Destroy(); return; }
 		if(left < 3 * TICRATE) item.bInvisible = (left / 4) & 1;
 	}

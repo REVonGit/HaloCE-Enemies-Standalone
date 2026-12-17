@@ -1931,7 +1931,7 @@ class HCE_BruteCaptainBeamRifle : HCE_BruteBase
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/BeamRifle/Laser/Loop", "", "HCES/Halo/Weapons/BeamRifle/Laser/LoopEnd", "HCES/Halo/Weapons/BeamRifle/Laser/Fire";
 		HCES_EnemyBase.HCE_FireLoop true;
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_BeamRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -2533,7 +2533,7 @@ class HCE_BruteCaptainPlasmaCaster : HCE_BruteBase
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaCaster/Fire", "", "HCES/Halo/Weapons/PlasmaCaster/ChargedFire", "HCES/Halo/Weapons/PlasmaCaster/ChargeBegin";
 		HCES_EnemyBase.HCE_SpecialShot "HCES_PlasmaCasterCluster", 3;
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaCaster", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -3137,7 +3137,7 @@ class HCE_BruteCaptainPlasmaRifle : HCE_BruteBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 4, 0.75, 1.33, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -3730,7 +3730,7 @@ class HCE_BruteCaptainShotgun : HCE_BruteBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -4333,7 +4333,7 @@ class HCE_BruteChieftainGravityHammer : HCE_BruteBase
 		HCES_EnemyBase.HCE_Shield 150, 5.0, 6.0;
 		HCES_EnemyBase.HCE_FlyHeight 0;
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_GravityHammer", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Leader
 		+HCES_EnemyBase.HCE_Leaps
@@ -4927,7 +4927,7 @@ class HCE_BruteHonorGuardAssaultRifle : HCE_BruteBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 0.60, 1.05, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -5520,7 +5520,7 @@ class HCE_BruteHonorGuardFuelRod : HCE_BruteBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.95, 2.55, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/FuelRod/Fire", "HCES/Halo/Weapons/FuelRod/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_FuelRod", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -6128,7 +6128,7 @@ class HCE_BruteHonorGuardPlasmaRifle : HCE_BruteBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 4, 0.75, 1.33, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -6715,7 +6715,7 @@ class HCE_BruteJumpPackPlasmaRifle : HCE_BruteBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 4, 0.75, 1.33, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Jetpack
@@ -7312,7 +7312,7 @@ class HCE_BruteJumpPackSpiker : HCE_BruteBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 0.60, 1.05, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Spiker/Fire", "HCES/Halo/Weapons/Spiker/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Spiker", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Jetpack
@@ -7893,7 +7893,7 @@ class HCE_BruteMajorPlasmaCarbine : HCE_BruteBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 0.75, 1.28, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Carbine/Fire", "HCES/Halo/Weapons/Carbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Carbine", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -8506,7 +8506,7 @@ class HCE_BruteMajorShotgun : HCE_BruteBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -9100,7 +9100,7 @@ class HCE_BruteMajorSpiker : HCE_BruteBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 0.60, 1.05, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Spiker/Fire", "HCES/Halo/Weapons/Spiker/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Spiker", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -9694,7 +9694,7 @@ class HCE_BruteMinorAssaultRifle : HCE_BruteBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 0.60, 1.05, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -10284,7 +10284,7 @@ class HCE_BruteMinorPlasmaRifle : HCE_BruteBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 4, 0.75, 1.33, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -10880,7 +10880,7 @@ class HCE_BruteStalkerSpiker : HCE_BruteBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 0.60, 1.05, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Spiker/Fire", "HCES/Halo/Weapons/Spiker/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Brute_Bloodthirsty,Brute_Cruel";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Spiker", "None";
 		+HCES_EnemyBase.HCE_ActiveCamo
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
@@ -12391,7 +12391,7 @@ class HCE_DroneCaptainMajorNeedler : HCE_DroneBase
 		HCES_EnemyBase.HCE_FirePattern 3, 3, 12, 2.08, 3.38, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Needler/Fire", "HCES/Halo/Weapons/Needler/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Drone";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Needler", "None";
 		+HCES_EnemyBase.HCE_Flying
 	}
 	// the animation table: which IQM clip plays for each of the AI's animation kinds (HCE_A_IDLE, HCE_A_MOVE_F ...;
@@ -12525,7 +12525,7 @@ class HCE_DroneCaptainMajorPlasmaRifle : HCE_DroneBase
 		HCES_EnemyBase.HCE_FirePattern 3, 5, 4, 1.17, 2.08, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Drone";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Flying
 	}
 	// the animation table: which IQM clip plays for each of the AI's animation kinds (HCE_A_IDLE, HCE_A_MOVE_F ...;
@@ -12656,7 +12656,7 @@ class HCE_DroneCaptainPlasmaPistol : HCE_DroneBase
 		HCES_EnemyBase.HCE_FirePattern 2, 4, 7, 1.43, 2.47, 28;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaPistol/Fire", "HCES/Halo/Weapons/PlasmaPistol/Fire/Bass", "HCES/Halo/Weapons/PlasmaPistol/Fire/Charged", "HCES/Halo/Weapons/PlasmaPistol/Charge/Start";
 		HCES_EnemyBase.HCE_Voices "Drone";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaPistol", "None";
 		+HCES_EnemyBase.HCE_Flying
 	}
 	// the animation table: which IQM clip plays for each of the AI's animation kinds (HCE_A_IDLE, HCE_A_MOVE_F ...;
@@ -12797,7 +12797,7 @@ class HCE_DroneCaptainPlasmaRifle : HCE_DroneBase
 		HCES_EnemyBase.HCE_FirePattern 3, 5, 4, 1.17, 2.08, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Drone";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Flying
 	}
 	// the animation table: which IQM clip plays for each of the AI's animation kinds (HCE_A_IDLE, HCE_A_MOVE_F ...;
@@ -12930,7 +12930,7 @@ class HCE_DroneMajorNeedler : HCE_DroneBase
 		HCES_EnemyBase.HCE_FirePattern 3, 3, 12, 2.08, 3.38, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Needler/Fire", "HCES/Halo/Weapons/Needler/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Drone";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Needler", "None";
 		+HCES_EnemyBase.HCE_Flying
 	}
 	// the animation table: which IQM clip plays for each of the AI's animation kinds (HCE_A_IDLE, HCE_A_MOVE_F ...;
@@ -13061,7 +13061,7 @@ class HCE_DroneMajorPlasmaPistol : HCE_DroneBase
 		HCES_EnemyBase.HCE_FirePattern 2, 4, 7, 1.43, 2.47, 28;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaPistol/Fire", "HCES/Halo/Weapons/PlasmaPistol/Fire/Bass", "HCES/Halo/Weapons/PlasmaPistol/Fire/Charged", "HCES/Halo/Weapons/PlasmaPistol/Charge/Start";
 		HCES_EnemyBase.HCE_Voices "Drone";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaPistol", "None";
 		+HCES_EnemyBase.HCE_Flying
 	}
 	// the animation table: which IQM clip plays for each of the AI's animation kinds (HCE_A_IDLE, HCE_A_MOVE_F ...;
@@ -13204,7 +13204,7 @@ class HCE_DroneNeedler : HCE_DroneBase
 		HCES_EnemyBase.HCE_FirePattern 3, 3, 12, 2.08, 3.38, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Needler/Fire", "HCES/Halo/Weapons/Needler/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Drone";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Needler", "None";
 		+HCES_EnemyBase.HCE_Flying
 	}
 	// the animation table: which IQM clip plays for each of the AI's animation kinds (HCE_A_IDLE, HCE_A_MOVE_F ...;
@@ -13335,7 +13335,7 @@ class HCE_DronePlasmaPistol : HCE_DroneBase
 		HCES_EnemyBase.HCE_FirePattern 2, 4, 7, 1.43, 2.47, 28;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaPistol/Fire", "HCES/Halo/Weapons/PlasmaPistol/Fire/Bass", "HCES/Halo/Weapons/PlasmaPistol/Fire/Charged", "HCES/Halo/Weapons/PlasmaPistol/Charge/Start";
 		HCES_EnemyBase.HCE_Voices "Drone";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaPistol", "None";
 		+HCES_EnemyBase.HCE_Flying
 	}
 	// the animation table: which IQM clip plays for each of the AI's animation kinds (HCE_A_IDLE, HCE_A_MOVE_F ...;
@@ -13476,7 +13476,7 @@ class HCE_DronePlasmaRifle : HCE_DroneBase
 		HCES_EnemyBase.HCE_FirePattern 3, 5, 4, 1.17, 2.08, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Drone";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Flying
 	}
 	// the animation table: which IQM clip plays for each of the AI's animation kinds (HCE_A_IDLE, HCE_A_MOVE_F ...;
@@ -13611,7 +13611,7 @@ class HCE_DroneSpiker : HCE_DroneBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 1.04, 1.82, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Spiker/Fire", "HCES/Halo/Weapons/Spiker/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Drone";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Spiker", "None";
 		+HCES_EnemyBase.HCE_Flying
 	}
 	// the animation table: which IQM clip plays for each of the AI's animation kinds (HCE_A_IDLE, HCE_A_MOVE_F ...;
@@ -13754,7 +13754,7 @@ class HCE_DroneUltraNeedler : HCE_DroneBase
 		HCES_EnemyBase.HCE_FirePattern 3, 3, 12, 2.08, 3.38, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Needler/Fire", "HCES/Halo/Weapons/Needler/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Drone";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Needler", "None";
 		+HCES_EnemyBase.HCE_Flying
 	}
 	// the animation table: which IQM clip plays for each of the AI's animation kinds (HCE_A_IDLE, HCE_A_MOVE_F ...;
@@ -13885,7 +13885,7 @@ class HCE_DroneUltraPlasmaRifle : HCE_DroneBase
 		HCES_EnemyBase.HCE_FirePattern 3, 5, 4, 1.17, 2.08, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Drone";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Flying
 	}
 	// the animation table: which IQM clip plays for each of the AI's animation kinds (HCE_A_IDLE, HCE_A_MOVE_F ...;
@@ -14179,7 +14179,7 @@ class HCE_EliteCommanderPlasmaCarbine : HCE_EliteRifleBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 0.75, 1.27, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Carbine/Fire", "HCES/Halo/Weapons/Carbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Elite_Dogmatic,Elite_Loose";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Carbine", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -14437,7 +14437,7 @@ class HCE_EliteCommanderPulseCarbine : HCE_EliteRifleBase
 		HCES_EnemyBase.HCE_FirePattern 5, 10, 3, 1.05, 1.72, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PulseCarbine/Fire", "HCES/Halo/Weapons/PulseCarbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Elite_Dogmatic,Elite_Loose";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PulseCarbine", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -14706,7 +14706,7 @@ class HCE_EliteHonorGuardPlasmaCarbine : HCE_EliteRifleBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 0.75, 1.27, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Carbine/Fire", "HCES/Halo/Weapons/Carbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Elite_Dogmatic,Elite_Loose";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Carbine", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -15020,7 +15020,7 @@ class HCE_EliteMajorPlasmaCarbine : HCE_EliteRifleBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 0.75, 1.28, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Carbine/Fire", "HCES/Halo/Weapons/Carbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Elite_Dogmatic,Elite_Loose";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Carbine", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -15278,7 +15278,7 @@ class HCE_EliteMajorPulseCarbine : HCE_EliteRifleBase
 		HCES_EnemyBase.HCE_FirePattern 5, 10, 3, 1.05, 1.73, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PulseCarbine/Fire", "HCES/Halo/Weapons/PulseCarbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Elite_Dogmatic,Elite_Loose";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PulseCarbine", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -15527,7 +15527,7 @@ class HCE_EliteMinorPlasmaCarbine : HCE_EliteRifleBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 1.00, 1.70, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Carbine/Fire", "HCES/Halo/Weapons/Carbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Elite_Dogmatic,Elite_Loose";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Carbine", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -15785,7 +15785,7 @@ class HCE_EliteMinorPulseCarbine : HCE_EliteRifleBase
 		HCES_EnemyBase.HCE_FirePattern 5, 10, 3, 1.40, 2.30, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PulseCarbine/Fire", "HCES/Halo/Weapons/PulseCarbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Elite_Dogmatic,Elite_Loose";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PulseCarbine", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -16054,7 +16054,7 @@ class HCE_EliteRangerPlasmaCarbine : HCE_EliteRifleBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 1.00, 1.70, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Carbine/Fire", "HCES/Halo/Weapons/Carbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Elite_Dogmatic,Elite_Loose";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Carbine", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Jetpack
@@ -16368,7 +16368,7 @@ class HCE_EliteSpecopsPlasmaCarbine : HCE_EliteRifleBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 0.75, 1.27, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Carbine/Fire", "HCES/Halo/Weapons/Carbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Elite_Dogmatic,Elite_Loose";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Carbine", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -16627,7 +16627,7 @@ class HCE_EliteSpecopsPulseCarbine : HCE_EliteRifleBase
 		HCES_EnemyBase.HCE_FirePattern 5, 10, 3, 1.05, 1.72, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PulseCarbine/Fire", "HCES/Halo/Weapons/PulseCarbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Elite_Dogmatic,Elite_Loose";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PulseCarbine", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Leader
@@ -17069,7 +17069,7 @@ class HCE_EliteUltraZealotEnergySword : HCE_EliteZealotBase
 		HCES_EnemyBase.HCE_Shield 400, 5.0, 6.0;
 		HCES_EnemyBase.HCE_FlyHeight 0;
 		HCES_EnemyBase.HCE_Voices "Elite_Dogmatic,Elite_Loose";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_EnergySword", "None";
 		+HCES_EnemyBase.HCE_AlwaysBerserk
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
@@ -17468,7 +17468,7 @@ class HCE_Engineer : HCE_EngineerBase
 
 	// The once-a-second gift: for every ally within 420 units in sight, gives a 40-point shield (x HCE_ShieldScale) to
 	// one that has none or tops an existing one up by 20% of its max, to 1.5x max; remembers each in hce_buffed with
-	// the time, and keeps the nearest in hce_buffNear. Then releases allies dead or unseen for over 4 s.
+	// the time, and keeps a nearby ally in hce_buffNear. Then releases allies dead or unseen for over 4 s.
 	// To change the reach, edit the two 420s; the cap, the 1.5s.
 	void HCE_EngPulse()
 	{
@@ -17481,7 +17481,9 @@ class HCE_Engineer : HCE_EngineerBase
 			if(!HCE_EngAlly(e)) continue;
 			double d = Distance3D(e);
 			if(d > 420 || !CheckSight(e, SF_IGNOREVISIBILITY)) continue;
-			if(d < best) { best = d; hce_buffNear = e; }
+			// Prefer a nearby wounded ally for the drift anchor. The pulse still reaches everyone in range.
+			double score = d + 100*clamp(e.health/double(max(1,e.SpawnHealth())),0.,1.);
+			if(score < best) { best = score; hce_buffNear = e; }
 			int k = hce_buffed.Find(e);
 			bool given = false;
 			let sh = HCES_ShieldProcessor(e.FindInventory("HCES_ShieldProcessor", true));
@@ -17570,7 +17572,12 @@ class HCE_Engineer : HCE_EngineerBase
 			hce_driftSpeed = random(0, 3) == 0 ? 0 : frandom(0.8, 1.8);   // sometimes it just hangs there
 		}
 		if(hce_driftSpeed <= 0) return;
-		if(!HCE_Move(hce_driftAngle, hce_driftSpeed)) { hce_driftNext = 0; return; }   // bumped into something: new heading
+		if(!HCE_Move(hce_driftAngle, hce_driftSpeed))
+		{
+			hce_driftAngle += HCE_Clearance(hce_driftAngle+90,128) >= HCE_Clearance(hce_driftAngle-90,128) ? 90 : -90;
+			hce_driftNext=level.maptime+18;
+			return;
+		}
 		A_SetAngle(angle + clamp(DeltaAngle(angle, hce_driftAngle), -2, 2), SPF_INTERPOLATE);
 	}
 
@@ -18679,7 +18686,7 @@ class HCE_JackalMajorHelmetPlasmaRifle : HCE_H2JackalBase
 		HCES_EnemyBase.HCE_FirePattern 5, 9, 4, 0.70, 1.24, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Jackal";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FrontShield
 		+HCES_EnemyBase.HCE_Panics
@@ -19084,7 +19091,7 @@ class HCE_JackalMarksmanPlasmaCarbine : HCE_H2JackalBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 1.30, 2.21, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Carbine/Fire", "HCES/Halo/Weapons/Carbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Jackal";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Carbine", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -19293,7 +19300,7 @@ class HCE_JackalMarksmanPulseCarbine : HCE_H2JackalBase
 		HCES_EnemyBase.HCE_FirePattern 5, 10, 3, 1.82, 2.99, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PulseCarbine/Fire", "HCES/Halo/Weapons/PulseCarbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Jackal";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PulseCarbine", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -19486,7 +19493,7 @@ class HCE_JackalSniperBeamRifle : HCE_H2JackalBase
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/BeamRifle/Laser/Loop", "", "HCES/Halo/Weapons/BeamRifle/Laser/LoopEnd", "HCES/Halo/Weapons/BeamRifle/Laser/Fire";
 		HCES_EnemyBase.HCE_FireLoop true;
 		HCES_EnemyBase.HCE_Voices "Jackal";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_BeamRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -19678,7 +19685,7 @@ class HCE_JackalUltraPlasmaRifle : HCE_H2JackalBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 4, 1.00, 1.78, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Jackal";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FrontShield
 		+HCES_EnemyBase.HCE_Panics
@@ -19888,7 +19895,7 @@ class HCE_JackalZealotSpiker : HCE_H2JackalBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 0.80, 1.40, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Spiker/Fire", "HCES/Halo/Weapons/Spiker/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Jackal";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Spiker", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FrontShield
 		+HCES_EnemyBase.HCE_Panics
@@ -20726,7 +20733,7 @@ class HCE_SlugManMajorNeedler : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 3, 3, 12, 1.60, 2.60, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Needler/Fire", "HCES/Halo/Weapons/Needler/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Needler", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -20924,7 +20931,7 @@ class HCE_SlugManMajorParticleBeam : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.20, 3.20, 35;
 		HCES_EnemyBase.HCE_FireSounds "", "", "HCES/Halo/Weapons/BeamRifle/Laser/Fire", "HCES/Halo/Weapons/BeamRifle/Laser/Begin";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_BeamRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -21178,7 +21185,7 @@ class HCE_SlugManMajorPlasmaCarbine : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 1.30, 2.21, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Carbine/Fire", "HCES/Halo/Weapons/Carbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Carbine", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -21383,7 +21390,7 @@ class HCE_SlugManMajorPlasmaPistol : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 2, 4, 7, 0.83, 1.42, 28;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaPistol/Fire", "HCES/Halo/Weapons/PlasmaPistol/Fire/Bass", "HCES/Halo/Weapons/PlasmaPistol/Fire/Charged", "HCES/Halo/Weapons/PlasmaPistol/Charge/Start";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaPistol", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -21587,7 +21594,7 @@ class HCE_SlugManMajorPlasmaRifle : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 3, 5, 4, 0.68, 1.20, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -21793,7 +21800,7 @@ class HCE_SlugManMajorPulseCarbine : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 5, 10, 3, 1.82, 2.99, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PulseCarbine/Fire", "HCES/Halo/Weapons/PulseCarbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PulseCarbine", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -21989,7 +21996,7 @@ class HCE_SlugManMinorNeedler : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 3, 3, 12, 1.60, 2.60, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Needler/Fire", "HCES/Halo/Weapons/Needler/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Needler", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -22195,7 +22202,7 @@ class HCE_SlugManMinorPlasmaCarbine : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 1.30, 2.21, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Carbine/Fire", "HCES/Halo/Weapons/Carbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Carbine", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -22402,7 +22409,7 @@ class HCE_SlugManMinorPlasmaRifle : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 3, 5, 4, 0.68, 1.20, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -22600,7 +22607,7 @@ class HCE_SlugManParticleBeam : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.20, 3.20, 35;
 		HCES_EnemyBase.HCE_FireSounds "", "", "HCES/Halo/Weapons/BeamRifle/Laser/Fire", "HCES/Halo/Weapons/BeamRifle/Laser/Begin";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_BeamRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -22850,7 +22857,7 @@ class HCE_SlugManPlasmaPistol : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 2, 4, 7, 0.83, 1.42, 28;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaPistol/Fire", "HCES/Halo/Weapons/PlasmaPistol/Fire/Bass", "HCES/Halo/Weapons/PlasmaPistol/Fire/Charged", "HCES/Halo/Weapons/PlasmaPistol/Charge/Start";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaPistol", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -23048,7 +23055,7 @@ class HCE_SlugManUltraParticleBeam : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.20, 3.20, 35;
 		HCES_EnemyBase.HCE_FireSounds "", "", "HCES/Halo/Weapons/BeamRifle/Laser/Fire", "HCES/Halo/Weapons/BeamRifle/Laser/Begin";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_BeamRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -23302,7 +23309,7 @@ class HCE_SlugManUltraPlasmaCarbine : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 1.30, 2.21, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Carbine/Fire", "HCES/Halo/Weapons/Carbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Carbine", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -23509,7 +23516,7 @@ class HCE_SlugManUltraPlasmaRifle : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 3, 5, 4, 0.68, 1.20, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -23707,7 +23714,7 @@ class HCE_SlugManZealotParticleBeam : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.20, 3.20, 35;
 		HCES_EnemyBase.HCE_FireSounds "", "", "HCES/Halo/Weapons/BeamRifle/Laser/Fire", "HCES/Halo/Weapons/BeamRifle/Laser/Begin";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_BeamRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -23959,7 +23966,7 @@ class HCE_SlugManZealotPlasmaRifle : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 3, 5, 4, 0.68, 1.20, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover
@@ -24165,7 +24172,7 @@ class HCE_SlugManZealotPulseCarbine : HCE_SlugManBase
 		HCES_EnemyBase.HCE_FirePattern 5, 10, 3, 1.82, 2.99, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PulseCarbine/Fire", "HCES/Halo/Weapons/PulseCarbine/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Slug";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PulseCarbine", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Panics
 		+HCES_EnemyBase.HCE_SeeksCover

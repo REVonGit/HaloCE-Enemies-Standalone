@@ -87,6 +87,7 @@ class HCE_MarineBase : HCES_EnemyBase abstract
 	{
 		if(hce_curAnim == 'None') return;
 		int len = max(1, int(HCE_AnimTics(hce_curAnim) * 30.0 / 35.0));
+		if(hce_curAnim == 'warthog_g:exit') len = 24; // The seat clip is absent from the on-foot timing table.
 		int f = int((level.maptime - hce_animStartTic) * 30.0 / 35.0);
 		SetAnimation(hce_curAnim, -1, hce_curLoop ? f % len : min(f, len - 1), -1, -1, 0, hce_curLoop ? SAF_LOOP : 0);
 	}
@@ -3077,7 +3078,7 @@ class HCE_MarineAssaultRifle : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 1.00, 1.75, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -3365,7 +3366,7 @@ class HCE_MarineAssaultRifleMajor : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 1.00, 1.75, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -5088,7 +5089,7 @@ class HCE_MarineFieldMedicMagnum : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 1.12, 1.88, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Mag_MD6/Fire", "HCES/Halo/Weapons/Mag_MD6/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Magnum", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -5700,7 +5701,7 @@ class HCE_MarineFlamethrower : HCE_MarineBase
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Flamer/Fire/Loop", "", "HCES/Halo/Weapons/Flamer/Fire/End", "HCES/Halo/Weapons/Flamer/Fire/Start";
 		HCES_EnemyBase.HCE_FireLoop true;
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Flamethrower", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -7129,7 +7130,7 @@ class HCE_MarineMagnum : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 1.12, 1.88, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Mag_MD6/Fire", "HCES/Halo/Weapons/Mag_MD6/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Magnum", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -7711,7 +7712,7 @@ class HCE_MarineMedicAssaultRifle : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 1.00, 1.75, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -8299,7 +8300,7 @@ class HCE_MarineMedicMagnum : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 1.12, 1.88, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Mag_MD6/Fire", "HCES/Halo/Weapons/Mag_MD6/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Magnum", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -8595,7 +8596,7 @@ class HCE_MarineMedicShotgun : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -9182,7 +9183,7 @@ class HCE_MarineNeedler : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 3, 3, 12, 2.00, 3.25, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Needler/Fire", "HCES/Halo/Weapons/Needler/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Needler", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -9467,7 +9468,7 @@ class HCE_MarinePilotMagnum : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 1.12, 1.88, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Mag_MD6/Fire", "HCES/Halo/Weapons/Mag_MD6/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Magnum", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -10056,7 +10057,7 @@ class HCE_MarinePlasmaRifle : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 3, 5, 4, 1.17, 2.08, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -10337,7 +10338,7 @@ class HCE_MarineRadioOperator : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 1.00, 1.75, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -10677,7 +10678,7 @@ class HCE_MarineRiflemanAssaultRifle : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 1.00, 1.75, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -11290,7 +11291,7 @@ class HCE_MarineRiflemanShotgun : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -11596,7 +11597,7 @@ class HCE_MarineRocketLauncher : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.40, 3.15, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/RocketLauncher/Fire", "", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_RocketLauncher", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -11883,7 +11884,7 @@ class HCE_MarineShotgun : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -12742,7 +12743,7 @@ class HCE_MarineSniper : HCE_MarineBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 3.25, 4.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Sniper/Fire", "HCES/Halo/Weapons/Sniper/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_SniperRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -14351,6 +14352,7 @@ class HCE_MarineArmoredBase : HCES_EnemyBase abstract
 	{
 		if(hce_curAnim == 'None') return;
 		int len = max(1, int(HCE_AnimTics(hce_curAnim) * 30.0 / 35.0));
+		if(hce_curAnim == 'warthog_g:exit') len = 24; // The seat clip is absent from the on-foot timing table.
 		int f = int((level.maptime - hce_animStartTic) * 30.0 / 35.0);
 		SetAnimation(hce_curAnim, -1, hce_curLoop ? f % len : min(f, len - 1), -1, -1, 0, hce_curLoop ? SAF_LOOP : 0);
 	}
@@ -17440,7 +17442,7 @@ class HCE_MarineArmoredAssaultRifle : HCE_MarineArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 0.88, 1.54, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -17708,7 +17710,7 @@ class HCE_MarineArmoredAssaultRifleMajor : HCE_MarineArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 0.88, 1.54, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -19310,7 +19312,7 @@ class HCE_MarineArmoredFlamethrower : HCE_MarineArmoredBase
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Flamer/Fire/Loop", "", "HCES/Halo/Weapons/Flamer/Fire/End", "HCES/Halo/Weapons/Flamer/Fire/Start";
 		HCES_EnemyBase.HCE_FireLoop true;
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Flamethrower", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -20639,7 +20641,7 @@ class HCE_MarineArmoredMagnum : HCE_MarineArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 2, 3, 9, 0.99, 1.65, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Mag_MD6/Fire", "HCES/Halo/Weapons/Mag_MD6/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Magnum", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -20908,7 +20910,7 @@ class HCE_MarineArmoredNeedler : HCE_MarineArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 3, 3, 12, 1.76, 2.86, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Needler/Fire", "HCES/Halo/Weapons/Needler/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Needler", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -21173,7 +21175,7 @@ class HCE_MarineArmoredPlasmaRifle : HCE_MarineArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 3, 5, 4, 1.10, 1.96, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -21434,7 +21436,7 @@ class HCE_MarineArmoredPlasmaRifleMajor : HCE_MarineArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 3, 5, 4, 1.10, 1.96, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/PlasmaRifle/Fire", "HCES/Halo/Weapons/PlasmaRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_PlasmaRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -21695,7 +21697,7 @@ class HCE_MarineArmoredRocketLauncher : HCE_MarineArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.40, 3.15, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/RocketLauncher/Fire", "", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_RocketLauncher", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -21962,7 +21964,7 @@ class HCE_MarineArmoredShotgunMajor : HCE_MarineArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -22761,7 +22763,7 @@ class HCE_MarineArmoredSniper : HCE_MarineArmoredBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.86, 3.96, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Sniper/Fire", "HCES/Halo/Weapons/Sniper/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_SniperRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -23305,6 +23307,7 @@ class HCE_MarineODSTBase : HCES_EnemyBase abstract
 	{
 		if(hce_curAnim == 'None') return;
 		int len = max(1, int(HCE_AnimTics(hce_curAnim) * 30.0 / 35.0));
+		if(hce_curAnim == 'warthog_g:exit') len = 24; // The seat clip is absent from the on-foot timing table.
 		int f = int((level.maptime - hce_animStartTic) * 30.0 / 35.0);
 		SetAnimation(hce_curAnim, -1, hce_curLoop ? f % len : min(f, len - 1), -1, -1, 0, hce_curLoop ? SAF_LOOP : 0);
 	}
@@ -24245,7 +24248,7 @@ class HCE_MarineOdstAssaultRifle : HCE_MarineODSTBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 0.88, 1.54, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -24475,7 +24478,7 @@ class HCE_MarineOdstAssaultRifleMajor : HCE_MarineODSTBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 0.88, 1.54, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -24981,7 +24984,7 @@ class HCE_MarineOdstEnclosedHelmet : HCE_MarineODSTBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -25248,7 +25251,7 @@ class HCE_MarineOdstHalo2 : HCE_MarineODSTBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 0.88, 1.54, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -26055,7 +26058,7 @@ class HCE_MarineOdstHalo2Shotgun : HCE_MarineODSTBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -26320,7 +26323,7 @@ class HCE_MarineOdstHellbringer : HCE_MarineODSTBase
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Flamer/Fire/Loop", "", "HCES/Halo/Weapons/Flamer/Fire/End", "HCES/Halo/Weapons/Flamer/Fire/Start";
 		HCES_EnemyBase.HCE_FireLoop true;
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Flamethrower", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -26789,7 +26792,7 @@ class HCE_MarineOdstRavenBlue : HCE_MarineODSTBase
 		HCES_EnemyBase.HCE_FirePattern 4, 7, 3, 0.88, 1.54, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/MA5B/Fire", "HCES/Halo/Weapons/MA5B/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_MA5B", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -27255,7 +27258,7 @@ class HCE_MarineOdstRavenGreen : HCE_MarineODSTBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -28187,7 +28190,7 @@ class HCE_MarineOdstRavenPurple : HCE_MarineODSTBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.86, 3.96, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Sniper/Fire", "HCES/Halo/Weapons/Sniper/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Tough";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_SniperRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -28669,7 +28672,7 @@ class HCE_MarineOdstRocketeer : HCE_MarineODSTBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.40, 3.15, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/RocketLauncher/Fire", "", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_RocketLauncher", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -28913,7 +28916,7 @@ class HCE_MarineOdstShotgun : HCE_MarineODSTBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Shotgun/Fire", "HCES/Halo/Weapons/Shotgun/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Shotgun", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics
@@ -29160,7 +29163,7 @@ class HCE_MarineOdstSniper : HCE_MarineODSTBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.86, 3.96, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Sniper/Fire", "HCES/Halo/Weapons/Sniper/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "Marine_Aussie,Marine_Bisenti,Marine_Fitzgerald,Marine_Mendoza,Marine_Cross,Marine_Perez,Marine_Timid,Marine_SgtCautious";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_SniperRifle", "None";
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_FollowPlayer
 		+HCES_EnemyBase.HCE_Panics

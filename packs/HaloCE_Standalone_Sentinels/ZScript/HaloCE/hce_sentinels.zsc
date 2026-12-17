@@ -3498,7 +3498,7 @@ class HCE_SentinelKnightCommanderBinaryRifle : HCE_SentinelKnightBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.25, 3.15, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/BinaryRifle/Fire", "HCES/Halo/Weapons/BinaryRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "SentinelKnight";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_BinaryRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Surprise
@@ -3649,7 +3649,7 @@ class HCE_SentinelKnightCommanderLightRifle : HCE_SentinelKnightBase
 		HCES_EnemyBase.HCE_FirePattern 3, 6, 3, 0.90, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/LightRifle/Fire", "HCES/Halo/Weapons/LightRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "SentinelKnight";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_LightRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Surprise
@@ -3797,7 +3797,7 @@ class HCE_SentinelKnightCommanderScattershot : HCE_SentinelKnightBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.65, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/ScatterShot/Fire", "HCES/Halo/Weapons/ScatterShot/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "SentinelKnight";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_ScatterShot", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Surprise
@@ -4092,7 +4092,7 @@ class HCE_SentinelKnightMajorBinaryRifle : HCE_SentinelKnightBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.25, 3.15, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/BinaryRifle/Fire", "HCES/Halo/Weapons/BinaryRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "SentinelKnight";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_BinaryRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Surprise
@@ -4239,7 +4239,7 @@ class HCE_SentinelKnightMajorLightRifle : HCE_SentinelKnightBase
 		HCES_EnemyBase.HCE_FirePattern 3, 6, 3, 0.90, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/LightRifle/Fire", "HCES/Halo/Weapons/LightRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "SentinelKnight";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_LightRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Surprise
@@ -4386,7 +4386,7 @@ class HCE_SentinelKnightMajorScattershot : HCE_SentinelKnightBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.65, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/ScatterShot/Fire", "HCES/Halo/Weapons/ScatterShot/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "SentinelKnight";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_ScatterShot", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Surprise
@@ -4679,7 +4679,7 @@ class HCE_SentinelKnightMinorBinaryRifle : HCE_SentinelKnightBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 2.25, 3.15, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/BinaryRifle/Fire", "HCES/Halo/Weapons/BinaryRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "SentinelKnight";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_BinaryRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Surprise
@@ -4826,7 +4826,7 @@ class HCE_SentinelKnightMinorLightRifle : HCE_SentinelKnightBase
 		HCES_EnemyBase.HCE_FirePattern 3, 6, 3, 0.90, 1.50, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/LightRifle/Fire", "HCES/Halo/Weapons/LightRifle/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "SentinelKnight";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_LightRifle", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Surprise
@@ -4973,7 +4973,7 @@ class HCE_SentinelKnightMinorScattershot : HCE_SentinelKnightBase
 		HCES_EnemyBase.HCE_FirePattern 1, 1, 1, 1.05, 1.65, 0;
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/ScatterShot/Fire", "HCES/Halo/Weapons/ScatterShot/Fire/Bass", "", "";
 		HCES_EnemyBase.HCE_Voices "SentinelKnight";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_ScatterShot", "None";
 		+HCES_EnemyBase.HCE_Berserks
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Surprise
@@ -5331,7 +5331,7 @@ class HCE_SentinelLancer : HCE_SentinelLancerBase
 		HCES_EnemyBase.HCE_FireSounds "HCES/Halo/Weapons/Flamer/Fire/Loop", "", "HCES/Halo/Weapons/Flamer/Fire/End", "HCES/Halo/Weapons/Flamer/Fire/Start";
 		HCES_EnemyBase.HCE_FireLoop true;
 		HCES_EnemyBase.HCE_UnitSounds "HCE/Sentinel/Engine", "HCE/Sentinel/Hit", "HCE/Sentinel/Death";
-		HCES_EnemyBase.HCE_Drops "None", "None";
+		HCES_EnemyBase.HCE_Drops "Halo_Flamethrower", "None";
 		+HCES_EnemyBase.HCE_AlwaysBerserk
 		+HCES_EnemyBase.HCE_Evades
 		+HCES_EnemyBase.HCE_Flying
